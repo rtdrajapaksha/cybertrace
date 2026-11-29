@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const scanRoutes = require("./routes/scanRoutes");
 
 const app = express();
 
@@ -13,5 +14,7 @@ app.get("/api/health", (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+app.use("/api/scans", scanRoutes);
 
 module.exports = app;
