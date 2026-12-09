@@ -13,6 +13,13 @@ async function createScan(req, res) {
   if (input.error) throw new ApiError(400, input.error);
   const userId = req.user.id;
 
+  // Privacy: breach details are personal, so an email scan is only allowed for
+  // the logged-in account's own (verified) email address. Usernames point to
+  // public profiles, so any username can be checked.
+  if (input.type === 'EMAIL' && input.identifier !== String(req.user.email || '').toLowerCase()) {
+    throw new ApiError(403, 'For privacy, you can only scan the email address on your own account.');
+  }
+
   if (await scans.countRecentScans(userId) >= env.maxScansPerDay) {
     throw new ApiError(429, `You can run ${env.maxScansPerDay} scans a day. Please try again tomorrow.`);
   }
