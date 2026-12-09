@@ -6,29 +6,13 @@ import {
   Banner, Card, ConfirmDialog, IconButton, ListRow, Muted, Screen, T, Toggle,
 } from '../components/ui';
 import { space, useTheme } from '../theme/theme';
-import { useAuth } from '../state/authStore';
 import { useScans } from '../state/scanStore';
-import { updateProfile } from '../services/authService';
 
 export default function SettingsScreen({ navigation }) {
   const { mode, setMode } = useTheme();
-  const { user, profile, setProfile } = useAuth();
   const { scans, clearScans } = useScans();
   const [confirmClear, setConfirmClear] = useState(false);
   const [message, setMessage] = useState(null);
-
-  const prefs = profile?.preferences || {};
-  const setPref = async (key, value) => {
-    setMessage(null);
-    const next = { ...prefs, [key]: value };
-    setProfile((p) => (p ? { ...p, preferences: next } : p)); // instant UI
-    try {
-      setProfile(await updateProfile(user.id, { preferences: next }));
-    } catch (e) {
-      setProfile((p) => (p ? { ...p, preferences: prefs } : p));
-      setMessage({ tone: 'danger', text: e.message });
-    }
-  };
 
   return (
     <Screen>
@@ -52,21 +36,22 @@ export default function SettingsScreen({ navigation }) {
         />
       </Card>
 
-      <Muted variant="label" style={styles.group}>NOTIFICATIONS</Muted>
+      <Muted variant="label" style={styles.group}>NOTIFICATIONS · COMING SOON</Muted>
+      {/* Notifications aren't built yet, so these switches are shown off and can't be changed. */}
       <Card style={{ paddingVertical: 4 }}>
         <ListRow
           icon="notifications-outline"
           tone="peach"
           title="Scan complete alerts"
-          subtitle="Tell me when a scan finishes"
-          right={<Toggle value={prefs.scanAlerts !== false} onValueChange={(v) => setPref('scanAlerts', v)} />}
+          subtitle="Coming soon: tell me when a scan finishes"
+          right={<Toggle value={false} disabled />}
         />
         <ListRow
           icon="mail-outline"
           tone="sky"
           title="Monthly privacy reminder"
-          subtitle="Email me to re-scan once a month"
-          right={<Toggle value={!!prefs.monthlyReminder} onValueChange={(v) => setPref('monthlyReminder', v)} />}
+          subtitle="Coming soon: email me to re-scan once a month"
+          right={<Toggle value={false} disabled />}
           last
         />
       </Card>

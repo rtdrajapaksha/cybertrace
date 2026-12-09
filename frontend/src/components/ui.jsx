@@ -356,12 +356,13 @@ export function ListRow({ icon, tone = 'mint', title, subtitle, onPress, right, 
   );
 }
 
-export function Toggle({ value, onValueChange }) {
+export function Toggle({ value, onValueChange, disabled }) {
   const { colors } = useTheme();
   return (
     <Switch
       value={value}
       onValueChange={onValueChange}
+      disabled={disabled}
       trackColor={{ false: colors.border, true: colors.primary }}
       thumbColor={colors.card}
       activeThumbColor={colors.card}
