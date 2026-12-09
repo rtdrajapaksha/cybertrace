@@ -24,14 +24,18 @@ export function validateIdentifier(value, type) {
   return null;
 }
 
-export const SCAN_STEPS = [
-  { key: 'breach', label: 'Checking data breaches', icon: 'lock-open' },
-  { key: 'social', label: 'Searching social platforms', icon: 'people' },
-  { key: 'public', label: 'Looking up public records', icon: 'document-text' },
-  { key: 'score', label: 'Calculating your risk score', icon: 'speedometer' },
-];
+// The checks a scan really runs: emails are checked against data breaches,
+// usernames against public profiles (GitHub). Demo mode follows the same steps.
+const SCORE_STEP = { key: 'score', label: 'Calculating your risk score', icon: 'speedometer' };
+export function scanStepsFor(type) {
+  return type === 'EMAIL'
+    ? [{ key: 'breach', label: 'Checking data breaches', icon: 'lock-open' }, SCORE_STEP]
+    : [{ key: 'profile', label: 'Checking public profiles (GitHub)', icon: 'people' }, SCORE_STEP];
+}
 
 // Sample findings. Source names are generic on purpose: this is demo data.
+// Email scans give breach findings and username scans give profile findings,
+// the same kinds the real scanner returns.
 const POOL = [
   { for: 'EMAIL', category: 'DATA_BREACH', severity: 'HIGH', tip: 'change_password',
     title: 'Password exposed in a forum leak', source: 'Gaming forum leak · 2019',
@@ -45,24 +49,18 @@ const POOL = [
   { for: 'EMAIL', category: 'DATA_BREACH', severity: 'LOW', tip: 'email_alias',
     title: 'Email in a mailing list leak', source: 'Marketing list leak · 2020',
     exposed: ['Email', 'Name'] },
-  { for: 'BOTH', category: 'SOCIAL_MEDIA', severity: 'MEDIUM', tip: 'private_profile',
+  { for: 'USERNAME', category: 'SOCIAL_MEDIA', severity: 'MEDIUM', tip: 'private_profile',
     title: 'Public profile on a photo app', source: 'Photo-sharing platform',
     exposed: ['Full name', 'Photos', 'Location tags'] },
   { for: 'USERNAME', category: 'SOCIAL_MEDIA', severity: 'MEDIUM', tip: 'vary_usernames',
     title: 'Same username on 6 sites', source: 'Username search',
     exposed: ['Username', 'Linked accounts'] },
-  { for: 'BOTH', category: 'SOCIAL_MEDIA', severity: 'LOW', tip: 'hide_email_commits',
+  { for: 'USERNAME', category: 'SOCIAL_MEDIA', severity: 'LOW', tip: 'hide_email_commits',
     title: 'Public developer profile', source: 'Code-hosting site',
     exposed: ['Username', 'Email in commits'] },
   { for: 'USERNAME', category: 'SOCIAL_MEDIA', severity: 'LOW', tip: 'close_inactive',
     title: 'Old account still active', source: 'Discussion forum · last active 2018',
     exposed: ['Username', 'Old posts'] },
-  { for: 'BOTH', category: 'PUBLIC_RECORD', severity: 'MEDIUM', tip: 'opt_out',
-    title: 'Listed on a people-search site', source: 'People-search directory',
-    exposed: ['Full name', 'Suburb', 'Age range'] },
-  { for: 'EMAIL', category: 'PUBLIC_RECORD', severity: 'LOW', tip: 'remove_public_info',
-    title: 'Email visible on a public web page', source: 'Public web page',
-    exposed: ['Email'] },
 ];
 
 function hash(text) {
@@ -76,7 +74,7 @@ function hash(text) {
 
 function pickFindings(identifier, type) {
   const seed = hash(identifier.toLowerCase());
-  const eligible = POOL.filter((f) => f.for === 'BOTH' || f.for === type);
+  const eligible = POOL.filter((f) => f.for === type);
   let picked = eligible.filter((_, i) => (seed >> i) & 1);
   if (picked.length < 2) picked = eligible.slice(0, 2 + (seed % 3));
   return picked.map((f, i) => ({
@@ -101,6 +99,7 @@ export async function runScan(options) {
 // The backend does all checks in one request, so the progress bar moves on a
 // timer (slowing down near the end) until the answer arrives.
 async function runRealScan({ identifier, type, onProgress, signal }) {
+  const steps = scanStepsFor(type);
   let finished = false;
   const request = apiJson('/api/scans', { method: 'POST', body: { identifier: identifier.trim(), type } })
     .finally(() => { finished = true; });
@@ -111,22 +110,24 @@ async function runRealScan({ identifier, type, onProgress, signal }) {
     if (signal?.cancelled) throw new Error('cancelled');
     await wait(120);
     percent = Math.min(percent + (percent < 60 ? 3 : percent < 85 ? 1 : 0.2), 95);
-    onProgress?.(Math.min(Math.floor(percent / 25), SCAN_STEPS.length - 1), Math.round(percent));
+    onProgress?.(Math.min(Math.floor(percent / (100 / steps.length)), steps.length - 1), Math.round(percent));
   }
   const scan = await request;
   if (signal?.cancelled) throw new Error('cancelled');
-  onProgress?.(SCAN_STEPS.length - 1, 100);
+  onProgress?.(steps.length - 1, 100);
   await wait(300);
   return scan;
 }
 
 async function runDemoScan({ identifier, type, onProgress, signal }) {
   const startedAt = new Date().toISOString();
-  for (let step = 0; step < SCAN_STEPS.length; step += 1) {
-    for (let tick = 1; tick <= 10; tick += 1) {
+  const steps = scanStepsFor(type);
+  const ticks = Math.round(40 / steps.length);
+  for (let step = 0; step < steps.length; step += 1) {
+    for (let tick = 1; tick <= ticks; tick += 1) {
       if (signal?.cancelled) throw new Error('cancelled');
       await wait(110);
-      onProgress?.(step, Math.round(((step * 10 + tick) / (SCAN_STEPS.length * 10)) * 100));
+      onProgress?.(step, Math.round(((step * ticks + tick) / (steps.length * ticks)) * 100));
     }
   }
 

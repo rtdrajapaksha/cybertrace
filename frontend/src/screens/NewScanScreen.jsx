@@ -8,14 +8,19 @@ import {
 } from '../components/ui';
 import { brand, font, radius, space, useTheme } from '../theme/theme';
 import { useAuth } from '../state/authStore';
-import { DEMO_MODE, SCAN_STEPS, validateIdentifier } from '../services/scanService';
+import { DEMO_MODE, scanStepsFor, validateIdentifier } from '../services/scanService';
 
 export default function NewScanScreen({ navigation }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [type, setType] = useState('EMAIL');
-  const [value, setValue] = useState('');
+  const [username, setUsername] = useState('');
   const [error, setError] = useState('');
+  // Privacy: breach results are personal, so email scans are only for the
+  // logged-in account's own email (the backend enforces this too).
+  const accountEmail = user?.email || '';
+  const value = type === 'EMAIL' ? accountEmail : username;
+  const checks = scanStepsFor(type)[0];
 
   const start = () => {
     const problem = validateIdentifier(value, type);
@@ -34,10 +39,10 @@ export default function NewScanScreen({ navigation }) {
             subtitle="See where your email or username shows up across the public web."
           >
             <View style={styles.heroChips}>
-              {SCAN_STEPS.slice(0, 3).map((s) => (
+              {[scanStepsFor('EMAIL')[0], scanStepsFor('USERNAME')[0]].map((s) => (
                 <View key={s.key} style={styles.heroChip}>
                   <Ionicons name={s.icon} size={14} color={brand.accent} />
-                  <Text style={styles.heroChipText}>{s.label.replace(/^(Checking|Searching|Looking up) /, '')}</Text>
+                  <Text style={styles.heroChipText}>{s.label.replace(/^Checking /, '')}</Text>
                 </View>
               ))}
             </View>
@@ -53,26 +58,31 @@ export default function NewScanScreen({ navigation }) {
               ]}
             />
 
-            <Field
-              label={type === 'EMAIL' ? 'Email address' : 'Username'}
-              icon={type === 'EMAIL' ? 'mail-outline' : 'at'}
-              value={value}
-              onChangeText={(t) => { setValue(t); if (error) setError(''); }}
-              placeholder={type === 'EMAIL' ? 'you@example.com' : 'your_handle'}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType={type === 'EMAIL' ? 'email-address' : 'default'}
-              error={error}
-              onSubmitEditing={start}
-            />
-
-            {type === 'EMAIL' && user?.email && value.trim().toLowerCase() !== user.email ? (
-              <Button
-                label="Use my account email"
-                variant="secondary"
-                icon="person-circle-outline"
-                onPress={() => { setValue(user.email); setError(''); }}
+            {type === 'EMAIL' ? (
+              <Field
+                label="Your account email"
+                icon="lock-closed-outline"
+                value={accountEmail}
+                editable={false}
+                error={error}
               />
+            ) : (
+              <Field
+                label="Username"
+                icon="at"
+                value={username}
+                onChangeText={(t) => { setUsername(t); if (error) setError(''); }}
+                placeholder="your_handle"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={error}
+                onSubmitEditing={start}
+              />
+            )}
+            {type === 'EMAIL' ? (
+              <Muted variant="caption">
+                For privacy, you can only scan the email on your own account. Data breach details are personal.
+              </Muted>
             ) : null}
 
             <Button label="Start scan" icon="scan" onPress={start} />
@@ -93,7 +103,7 @@ export default function NewScanScreen({ navigation }) {
             <View style={styles.infoRow}>
               {[
                 { icon: 'timer-outline', tone: 'peach', label: 'Takes', value: '~5 seconds' },
-                { icon: 'layers-outline', tone: 'lavender', label: 'Checks', value: '3 sources' },
+                { icon: checks.icon, tone: 'lavender', label: 'Checks', value: type === 'EMAIL' ? 'Data breaches' : 'GitHub profile' },
               ].map((i) => (
                 <View key={i.label} style={[styles.info, { backgroundColor: colors.card }]}>
                   <IconBubble icon={i.icon} tone={i.tone} size={36} />

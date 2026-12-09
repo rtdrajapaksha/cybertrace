@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { Banner, Button, Card, T, Muted } from '../components/ui';
 import { brand, font, space, useTheme } from '../theme/theme';
-import { runScan, SCAN_STEPS } from '../services/scanService';
+import { runScan, scanStepsFor } from '../services/scanService';
 import { useScans } from '../state/scanStore';
 
 function ProgressRing({ percent, size = 168, stroke = 12 }) {
@@ -33,6 +33,7 @@ function ProgressRing({ percent, size = 168, stroke = 12 }) {
 export default function AnalysisInProgressScreen({ route, navigation }) {
   const { colors } = useTheme();
   const { identifier, type } = route.params;
+  const steps = scanStepsFor(type);
   const { addScan } = useScans();
   const [step, setStep] = useState(0);
   const [percent, setPercent] = useState(0);
@@ -73,11 +74,11 @@ export default function AnalysisInProgressScreen({ route, navigation }) {
 
       <View style={[styles.sheet, { backgroundColor: colors.bg }]}>
         <Card style={{ paddingVertical: 8 }}>
-          {SCAN_STEPS.map((s, i) => {
+          {steps.map((s, i) => {
             const done = i < step || percent === 100;
             const active = i === step && !done;
             return (
-              <View key={s.key} style={[styles.step, i < SCAN_STEPS.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
+              <View key={s.key} style={[styles.step, i < steps.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
                 <View style={[
                   styles.dot,
                   { backgroundColor: done ? colors.mint : active ? colors.lavender : colors.cardAlt },
