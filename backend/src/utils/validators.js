@@ -14,4 +14,13 @@ function validateScanInput(body) {
   return { identifier: type === 'EMAIL' ? identifier.toLowerCase() : identifier, type };
 }
 
-module.exports = { validateScanInput };
+// Scan ids are UUIDs. Anything else can't be a scan, so it's a 404 rather
+// than a database error.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function requireScanId(req, res, next, id) {
+  if (!UUID_PATTERN.test(id)) return res.status(404).json({ error: 'Scan not found.' });
+  return next();
+}
+
+module.exports = { validateScanInput, requireScanId };
