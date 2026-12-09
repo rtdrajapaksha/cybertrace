@@ -17,6 +17,7 @@ username scan, and labels each item: `NAME`, `EMAIL`, `PHONE`, `DOB`,
 | Scoring (strict span P/R/F1) | `evaluate.py` | Done |
 | Regex baseline | `baseline.py` | Done, results below |
 | DistilBERT fine-tuning | `train.py` | Written, **not run yet** (needs a GPU or Colab) |
+| One-click Colab notebook | `train_on_colab.ipynb` | Done (quick-test run checked on CPU) |
 | Serving to the backend (FastAPI or ONNX) | — | Not started |
 
 ## Quick start
@@ -27,7 +28,13 @@ python3 generate_data.py      # writes data/train.jsonl, val.jsonl, test.jsonl
 python3 baseline.py           # regex baseline on the test set
 ```
 
-Training (Google Colab with a GPU is easiest: upload this folder, then run):
+**Easiest: one-click notebook.** Open
+[train_on_colab.ipynb in Google Colab](https://colab.research.google.com/github/rtdrajapaksha/cybertrace/blob/main/ai/pii-detector/train_on_colab.ipynb),
+choose **Runtime → Change runtime type → T4 GPU**, then **Runtime → Run all**.
+It makes the data, scores the baseline, trains the model, builds the
+comparison table and chart (`results/`), and saves the model to Google Drive.
+
+Or by hand (Colab terminal or any machine with a GPU):
 
 ```bash
 pip install -r requirements.txt
@@ -77,5 +84,6 @@ employers, schools and places.
 - `evaluate.py`: strict span scoring, shared by baseline and model
 - `baseline.py`: regex detector
 - `train.py`: DistilBERT token classifier (BIO tags), saves to `models/`
+- `train_on_colab.ipynb`: runs everything on Colab and makes the report table and chart
 - `requirements.txt`: only needed for training
-- `data/`, `models/`: generated, not committed (see `.gitignore`)
+- `data/`, `models/`, `results/`: generated, not committed (see `.gitignore`)
