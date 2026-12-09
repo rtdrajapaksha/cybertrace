@@ -19,9 +19,10 @@ after(() => server.close());
 
 beforeEach(() => {
   store = new Map();
-  scans.countRecentScans = async (userId) => [...store.values()].filter((s) => s.user_id === userId).length;
+  scans.countRecentScans = async (userId) => [...store.values()]
+    .filter((s) => s.user_id === userId && s.status === 'COMPLETED').length;
   scans.createScan = async (userId, identifier, type) => {
-    const id = `scan-${store.size + 1}-0000`;
+    const id = `00000000-0000-4000-8000-${String(store.size + 1).padStart(12, '0')}`; // UUID, like Supabase
     store.set(id, { user_id: userId, scan_id: id, identifier, identifier_type: type, status: 'IN_PROGRESS' });
     return id;
   };
@@ -76,7 +77,7 @@ test('email scan: scores findings and adds 2FA tip after a password leak', async
     { breach: 'ForumB', xposed_data: 'Email addresses;Passwords', xposed_date: '2019' },
     { breach: 'ShopA', xposed_data: 'Email addresses;Phone numbers', xposed_date: '2021' },
   ] } }] });
-  const res = await call('/api/scans', { method: 'POST', body: JSON.stringify({ type: 'EMAIL', identifier: 'me@x.com' }) });
+  const res = await call('/api/scans', { method: 'POST', body: JSON.stringify({ type: 'EMAIL', identifier: 'tester@example.com' }) });
   assert.equal(res.status, 201);
   const scan = await res.json();
   assert.equal(scan.risk_score, 35);
@@ -87,7 +88,7 @@ test('email scan: scores findings and adds 2FA tip after a password leak', async
 
 test('scan fails cleanly (502) when the breach source is down', async () => {
   withOutsideApis({ xposedornot: [503, {}] });
-  const res = await call('/api/scans', { method: 'POST', body: JSON.stringify({ type: 'EMAIL', identifier: 'me@x.com' }) });
+  const res = await call('/api/scans', { method: 'POST', body: JSON.stringify({ type: 'EMAIL', identifier: 'tester@example.com' }) });
   assert.equal(res.status, 502);
   assert.match((await res.json()).error, /couldn’t reach/);
   assert.equal([...store.values()][0].status, 'FAILED');
@@ -113,4 +114,27 @@ test('PDF report downloads for your own scan only', async () => {
 
   store.get(scan.scan_id).user_id = 'someone-else';
   assert.equal((await call(`/api/scans/${scan.scan_id}/report.pdf`)).status, 404);
+});
+
+test('email scans are only allowed for your own account email (403)', async () => {
+  const body = JSON.stringify({ type: 'EMAIL', identifier: 'someone.else@example.com' });
+  const res = await call('/api/scans', { method: 'POST', body });
+  assert.equal(res.status, 403);
+  assert.equal(store.size, 0); // nothing was looked up or saved
+});
+
+test('a malformed scan id gives 404, not a server error', async () => {
+  for (const path of ['/api/scans/abc', '/api/scans/abc/report.pdf', "/api/scans/1'%20or%201=1"]) {
+    const res = await call(path);
+    assert.equal(res.status, 404, path);
+    assert.equal((await res.json()).error, 'Scan not found.');
+  }
+});
+
+test('failed scans do not count toward the daily limit', async () => {
+  withOutsideApis({ 'api.github.com': [500, {}] });
+  const body = JSON.stringify({ type: 'USERNAME', identifier: 'someone' });
+  for (let i = 0; i < 4; i += 1) await call('/api/scans', { method: 'POST', body });
+  withOutsideApis({ 'api.github.com': [404, {}] });
+  assert.equal((await call('/api/scans', { method: 'POST', body })).status, 201);
 });
