@@ -101,3 +101,20 @@ data only; the test templates and names are still never seen in training.
 - `train_on_colab.ipynb`: runs everything on Colab and makes the report table and chart
 - `requirements.txt`: only needed for training
 - `data/`, `models/`, `results/`: generated, not committed (see `.gitignore`)
+
+## Using the model in CyberTrace
+
+`serve.py` runs the trained model as a small local server that only this
+computer can reach (127.0.0.1). The backend sends it the bio from a GitHub
+username scan and adds a finding for any personal details it finds.
+
+```bash
+python3 serve.py                          # http://127.0.0.1:5001
+# then in backend/.env:
+PII_SERVICE_URL=http://127.0.0.1:5001
+```
+
+Because real bios look different from the synthetic training data, the server
+only keeps an item if it passes a format check (email, phone, date of birth,
+address) or the model is at least 95% confident (name, employer, school,
+location). If the server isn't running, scans still work without it.
