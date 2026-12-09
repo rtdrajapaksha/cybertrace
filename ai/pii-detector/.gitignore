@@ -3,3 +3,5 @@ data/
 # Trained weights are hundreds of MB; share via Google Drive instead.
 models/
 __pycache__/
+results/
+pii_results.zip
