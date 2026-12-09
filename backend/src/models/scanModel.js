@@ -58,12 +58,13 @@ async function createScan(userId, identifier, type) {
   return data.scan_id;
 }
 
-// How many scans this user started in the last 24 hours (for the daily limit).
+// How many scans this user completed in the last 24 hours (for the daily
+// limit). Cancelled and failed scans don't count.
 async function countRecentScans(userId) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count, error } = await supabase
     .from('scans').select('scan_id', { count: 'exact', head: true })
-    .eq('user_id', userId).gte('created_at', since);
+    .eq('user_id', userId).eq('status', 'COMPLETED').gte('created_at', since);
   check(error, 'count scans');
   return count || 0;
 }

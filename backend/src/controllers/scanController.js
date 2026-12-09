@@ -24,9 +24,19 @@ async function createScan(req, res) {
     throw new ApiError(429, `You can run ${env.maxScansPerDay} scans a day. Please try again tomorrow.`);
   }
 
+  // If the user cancels, the app drops the connection: notice it so the
+  // result isn't saved and doesn't turn up in their history later.
+  let cancelled = false;
+  res.on('close', () => { if (!res.writableEnded) cancelled = true; });
+
   const scanId = await scans.createScan(userId, input.identifier, input.type);
   try {
     const { results, warnings } = await runChecks(input.identifier, input.type);
+    if (cancelled) {
+      await scans.failScan(scanId);
+      audit(userId, 'SCAN_CANCELLED', { scan_id: scanId });
+      return;
+    }
     const riskScore = calculateRiskScore(results);
     const recommendations = buildRecommendations(results);
     // Any leaked password also means: turn on two-factor authentication.
