@@ -1,9 +1,10 @@
-// Scan history for the logged-in user.
-// Demo mode: scans are saved on this device (AsyncStorage), per user.
-// Later these will come from the scans table in Supabase.
+// Scan history for the logged-in user, saved on this device (AsyncStorage).
+// With the backend connected, real scans also live in Supabase: they are
+// merged in on login, and tip/delete changes are sent to the backend.
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './authStore';
+import { fetchSavedScans, syncDelete, syncTip } from '../services/scanService';
 
 const ScanContext = createContext(null);
 
@@ -19,7 +20,25 @@ export function ScanProvider({ children }) {
     AsyncStorage.getItem(storageKey)
       .then((raw) => setScans(raw ? JSON.parse(raw) : []))
       .catch(() => setScans([]))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        mergeSavedScans();
+      });
+
+    // After the device copy loads, bring in real scans saved in Supabase
+    // (e.g. from another device). The server copy wins.
+    const mergeSavedScans = () => fetchSavedScans()
+      .then((remote) => {
+        if (!remote?.length) return;
+        setScans((prev) => {
+          const ids = new Set(remote.map((s) => s.scan_id));
+          const next = [...remote, ...prev.filter((s) => !ids.has(s.scan_id))]
+            .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+          AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(() => {});
+          return next;
+        });
+      })
+      .catch(() => {});
   }, [storageKey]);
 
   const save = useCallback((updater) => {
@@ -36,14 +55,25 @@ export function ScanProvider({ children }) {
     latest: scans[0] ?? null,
     getScan: (id) => scans.find((s) => s.scan_id === id) ?? null,
     addScan: (scan) => save((prev) => [scan, ...prev]),
-    deleteScan: (id) => save((prev) => prev.filter((s) => s.scan_id !== id)),
-    clearScans: () => save(() => []),
-    toggleTip: (scanId, tipKey) => save((prev) => prev.map((s) => {
-      if (s.scan_id !== scanId) return s;
-      const done = new Set(s.completedTips);
-      if (done.has(tipKey)) done.delete(tipKey); else done.add(tipKey);
-      return { ...s, completedTips: [...done] };
-    })),
+    deleteScan: (id) => {
+      const scan = scans.find((s) => s.scan_id === id);
+      if (scan) syncDelete(scan);
+      save((prev) => prev.filter((s) => s.scan_id !== id));
+    },
+    clearScans: () => {
+      scans.forEach(syncDelete);
+      save(() => []);
+    },
+    toggleTip: (scanId, tipKey) => {
+      const scan = scans.find((s) => s.scan_id === scanId);
+      if (scan) syncTip(scan, tipKey, !scan.completedTips.includes(tipKey));
+      save((prev) => prev.map((s) => {
+        if (s.scan_id !== scanId) return s;
+        const done = new Set(s.completedTips);
+        if (done.has(tipKey)) done.delete(tipKey); else done.add(tipKey);
+        return { ...s, completedTips: [...done] };
+      }));
+    },
   }), [scans, loading, save]);
 
   return createElement(ScanContext.Provider, { value }, children);

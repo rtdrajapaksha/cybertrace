@@ -1,4 +1,6 @@
-// Printable-style report for one scan. PDF export arrives with the backend (PDFKit).
+// Printable-style report for one scan. Real scans can be downloaded as a PDF
+// made by the backend (PDFKit); demo scans can't.
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -9,6 +11,7 @@ import { font, space, useTheme } from '../theme/theme';
 import { useAuth } from '../state/authStore';
 import { useScans } from '../state/scanStore';
 import { CATEGORY_COPY, RISK_COPY, SEVERITY_POINTS } from '../utils/riskScoring';
+import { CAN_DOWNLOAD_PDF, downloadReportPdf } from '../services/scanService';
 
 function Row({ label, value }) {
   const { colors } = useTheme();
@@ -25,6 +28,8 @@ export default function ReportPreviewScreen({ route, navigation }) {
   const { profile, user } = useAuth();
   const { getScan } = useScans();
   const scan = getScan(route.params.scanId);
+  const [downloading, setDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState('');
   if (!scan) {
     return (
       <Screen>
@@ -104,8 +109,20 @@ export default function ReportPreviewScreen({ route, navigation }) {
       </Muted>
 
       <View style={{ gap: 10, marginTop: space.lg }}>
-        <Button label="Download PDF" icon="download-outline" disabled />
-        <Banner tone="sky" text="PDF download will work once the CyberTrace backend is connected." />
+        <Button
+          label="Download PDF"
+          icon="download-outline"
+          loading={downloading}
+          disabled={scan.demo || !CAN_DOWNLOAD_PDF}
+          onPress={async () => {
+            setPdfError(''); setDownloading(true);
+            try { await downloadReportPdf(scan); } catch (e) { setPdfError(e.message); }
+            setDownloading(false);
+          }}
+        />
+        {scan.demo ? <Banner tone="sky" text="PDF download is available for real scans, not demo data." /> : null}
+        {!scan.demo && !CAN_DOWNLOAD_PDF ? <Banner tone="sky" text="PDF download works in the web version for now." /> : null}
+        {pdfError ? <Banner tone="danger" icon="alert-circle" text={pdfError} /> : null}
       </View>
     </Screen>
   );

@@ -53,7 +53,11 @@ export default function AnalysisInProgressScreen({ route, navigation }) {
         addScan(scan);
         navigation.replace('AnalysisResults', { scanId: scan.scan_id, justFinished: true });
       })
-      .catch((e) => { if (e.message !== 'cancelled') setError('The scan couldn’t finish. Check your connection and try again.'); });
+      .catch((e) => {
+        if (e.message === 'cancelled') return;
+        // Server messages (e.g. the daily scan limit) are written for users.
+        setError(e.status !== undefined ? e.message : 'The scan couldn’t finish. Check your connection and try again.');
+      });
     return () => { signal.current.cancelled = true; };
   }, [identifier, type, attempt]);
 
