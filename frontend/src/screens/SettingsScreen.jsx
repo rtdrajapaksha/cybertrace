@@ -81,7 +81,15 @@ export default function SettingsScreen({ navigation }) {
         confirmLabel="Clear history"
         destructive
         onCancel={() => setConfirmClear(false)}
-        onConfirm={() => { clearScans(); setConfirmClear(false); setMessage({ tone: 'mint', text: 'Scan history cleared.' }); }}
+        onConfirm={async () => {
+          setConfirmClear(false);
+          try {
+            await clearScans();
+            setMessage({ tone: 'mint', text: 'Scan history cleared.' });
+          } catch (e) {
+            setMessage({ tone: 'danger', text: e.message });
+          }
+        }}
       />
     </Screen>
   );

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  BlockBar, Card, EmptyState, IconBubble, IconButton, PageTitle, RiskBadge, Screen, T,
+  Banner, BlockBar, Card, EmptyState, IconBubble, IconButton, PageTitle, RiskBadge, Screen, T,
 } from '../components/ui';
 import { font, radius, space, useTheme } from '../theme/theme';
 import { useScans } from '../state/scanStore';
@@ -63,6 +63,7 @@ export default function AIRecommendationsScreen({ route, navigation }) {
   const scanId = route.params?.scanId;
   const scan = scanId ? getScan(scanId) : latest;
   const fromStack = !!scanId;
+  const [saveError, setSaveError] = useState('');
 
   if (!scan) {
     return (
@@ -100,12 +101,13 @@ export default function AIRecommendationsScreen({ route, navigation }) {
       </Card>
 
       <View style={{ gap: 10, marginTop: space.md }}>
+        {saveError ? <Banner tone="danger" icon="alert-circle" text={saveError} /> : null}
         {scan.recommendations.map((tip) => (
           <TipCard
             key={tip.key}
             tip={tip}
             done={scan.completedTips.includes(tip.key)}
-            onToggle={() => toggleTip(scan.scan_id, tip.key)}
+            onToggle={() => { setSaveError(''); toggleTip(scan.scan_id, tip.key).catch((e) => setSaveError(e.message)); }}
           />
         ))}
       </View>

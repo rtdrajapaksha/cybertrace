@@ -17,6 +17,8 @@ export default function AnalysisResultsScreen({ route, navigation }) {
   const { getScan, deleteScan, toggleTip } = useScans();
   const scan = getScan(scanId);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const onToggle = (tipKey) => { setSaveError(''); toggleTip(scanId, tipKey).catch((e) => setSaveError(e.message)); };
 
   const header = (
     <View style={styles.header}>
@@ -94,9 +96,10 @@ export default function AnalysisResultsScreen({ route, navigation }) {
             key={tip.key}
             tip={tip}
             done={scan.completedTips.includes(tip.key)}
-            onToggle={() => toggleTip(scan.scan_id, tip.key)}
+            onToggle={() => onToggle(tip.key)}
           />
         ))}
+        {saveError ? <Banner tone="danger" icon="alert-circle" text={saveError} /> : null}
       </View>
 
       <View style={{ gap: 10, marginTop: space.lg }}>
@@ -111,7 +114,15 @@ export default function AnalysisResultsScreen({ route, navigation }) {
         confirmLabel="Delete scan"
         destructive
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => { setConfirmDelete(false); deleteScan(scan.scan_id); navigation.goBack(); }}
+        onConfirm={async () => {
+          setConfirmDelete(false);
+          try {
+            await deleteScan(scan.scan_id);
+            navigation.goBack();
+          } catch (e) {
+            setSaveError(`Couldn’t delete this scan: ${e.message}`);
+          }
+        }}
       />
     </Screen>
   );

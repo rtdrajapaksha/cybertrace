@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  Card, ConfirmDialog, EmptyState, Muted, PageTitle, RiskBadge, Screen, T, formatDate,
+  Banner, Card, ConfirmDialog, EmptyState, Muted, PageTitle, RiskBadge, Screen, T, formatDate,
 } from '../components/ui';
 import { font, radius, space, useTheme } from '../theme/theme';
 import { useScans } from '../state/scanStore';
@@ -30,6 +30,7 @@ export default function PreviousReportsScreen({ navigation }) {
   const { colors } = useTheme();
   const { scans } = useScans();
   const [toDelete, setToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const { deleteScan } = useScans();
 
   const change = scans.length > 1 ? scans[0].risk_score - scans[1].risk_score : null;
@@ -37,6 +38,7 @@ export default function PreviousReportsScreen({ navigation }) {
   return (
     <Screen>
       <PageTitle prompt="history" title="Scan history" subtitle={`${scans.length} ${scans.length === 1 ? 'scan' : 'scans'} saved`} />
+      {deleteError ? <Banner tone="danger" icon="alert-circle" text={deleteError} /> : null}
 
       {scans.length === 0 ? (
         <EmptyState
@@ -111,7 +113,12 @@ export default function PreviousReportsScreen({ navigation }) {
         confirmLabel="Delete scan"
         destructive
         onCancel={() => setToDelete(null)}
-        onConfirm={() => { deleteScan(toDelete.scan_id); setToDelete(null); }}
+        onConfirm={() => {
+          const id = toDelete.scan_id;
+          setToDelete(null);
+          setDeleteError('');
+          deleteScan(id).catch((e) => setDeleteError(`Couldn’t delete that scan: ${e.message}`));
+        }}
       />
     </Screen>
   );

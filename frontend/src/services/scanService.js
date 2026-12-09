@@ -154,16 +154,16 @@ async function runDemoScan({ identifier, type, onProgress, signal }) {
   };
 }
 
-// Keep the backend in step when a real (non-demo) scan changes on this device.
-// Failures are ignored: the change is still saved on the device.
-export function syncTip(scan, tipKey, done) {
+// Save a change to a real (non-demo) scan on the backend. These throw if the
+// server can't save it, so the app can undo the change and tell the user.
+export async function syncTip(scan, tipKey, done) {
   if (scan.demo || DEMO_MODE) return;
-  apiJson(`/api/scans/${scan.scan_id}/tips/${tipKey}`, { method: 'PATCH', body: { done } }).catch(() => {});
+  await apiJson(`/api/scans/${scan.scan_id}/tips/${tipKey}`, { method: 'PATCH', body: { done } });
 }
 
-export function syncDelete(scan) {
+export async function syncDelete(scan) {
   if (scan.demo || DEMO_MODE) return;
-  apiJson(`/api/scans/${scan.scan_id}`, { method: 'DELETE' }).catch(() => {});
+  await apiJson(`/api/scans/${scan.scan_id}`, { method: 'DELETE' });
 }
 
 // Real scans saved in Supabase (newest first). Empty in demo mode.

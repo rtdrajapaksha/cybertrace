@@ -55,24 +55,36 @@ export function ScanProvider({ children }) {
     latest: scans[0] ?? null,
     getScan: (id) => scans.find((s) => s.scan_id === id) ?? null,
     addScan: (scan) => save((prev) => [scan, ...prev]),
-    deleteScan: (id) => {
+    // These return promises that reject with a message for the user if the
+    // server couldn't save the change; the device copy then stays as it was.
+    deleteScan: async (id) => {
       const scan = scans.find((s) => s.scan_id === id);
-      if (scan) syncDelete(scan);
+      if (scan) await syncDelete(scan); // delete on the server first
       save((prev) => prev.filter((s) => s.scan_id !== id));
     },
-    clearScans: () => {
-      scans.forEach(syncDelete);
-      save(() => []);
+    clearScans: async () => {
+      const outcome = await Promise.allSettled(scans.map(syncDelete));
+      const deleted = new Set(scans.filter((_, i) => outcome[i].status === 'fulfilled').map((s) => s.scan_id));
+      save((prev) => prev.filter((s) => !deleted.has(s.scan_id)));
+      const failed = scans.length - deleted.size;
+      if (failed) throw new Error(`${failed} ${failed === 1 ? 'scan' : 'scans'} couldn’t be deleted. Please try again.`);
     },
-    toggleTip: (scanId, tipKey) => {
+    toggleTip: async (scanId, tipKey) => {
       const scan = scans.find((s) => s.scan_id === scanId);
-      if (scan) syncTip(scan, tipKey, !scan.completedTips.includes(tipKey));
-      save((prev) => prev.map((s) => {
+      if (!scan) return;
+      const flip = () => save((prev) => prev.map((s) => {
         if (s.scan_id !== scanId) return s;
         const done = new Set(s.completedTips);
         if (done.has(tipKey)) done.delete(tipKey); else done.add(tipKey);
         return { ...s, completedTips: [...done] };
       }));
+      flip(); // show it straight away
+      try {
+        await syncTip(scan, tipKey, !scan.completedTips.includes(tipKey));
+      } catch (e) {
+        flip(); // undo: the server didn't save it
+        throw new Error(`Couldn’t save that tip: ${e.message}`);
+      }
     },
   }), [scans, loading, save]);
 
