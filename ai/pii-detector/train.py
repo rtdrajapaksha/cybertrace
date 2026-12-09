@@ -132,7 +132,7 @@ def main():
 
     model.save_pretrained(args.out)
     tokenizer.save_pretrained(args.out)
-    print("saved model to", args.out)
+    print("saved model to", os.path.relpath(args.out))
 
     device = trainer.model.device
     model.eval()
