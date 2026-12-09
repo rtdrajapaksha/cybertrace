@@ -9,15 +9,15 @@ username scan, and labels each item: `NAME`, `EMAIL`, `PHONE`, `DOB`,
 > The lecturer has since approved this module as in scope (confirmed by the
 > project owner, Nov 2026). Record it as a scope change in the final report.
 
-## Status (18 Nov 2026)
+## Status (9 Dec 2026)
 
 | Step | File | Status |
 | --- | --- | --- |
 | Synthetic labelled data | `generate_data.py` | Done, runs with plain Python 3.9+ |
 | Scoring (strict span P/R/F1) | `evaluate.py` | Done |
 | Regex baseline | `baseline.py` | Done, results below |
-| DistilBERT fine-tuning | `train.py` | Written, **not run yet** (needs a GPU or Colab) |
-| One-click Colab notebook | `train_on_colab.ipynb` | Done (quick-test run checked on CPU) |
+| DistilBERT fine-tuning | `train.py` | Done: trained and evaluated (results below) |
+| One-click Colab notebook | `train_on_colab.ipynb` | Done: full run saved inside it (about 1 minute on an Apple M4 GPU) |
 | Serving to the backend (FastAPI or ONNX) | — | Not started |
 
 ## Quick start
@@ -47,32 +47,46 @@ side by side in the report.
 
 ## How the data is built
 
-- 3,000 fake bios from sentence templates, filled with invented names,
-  emails, Australian-format phone numbers, dates, addresses, employers,
-  schools and cities. About 1 in 7 bios contains no personal info at all.
+- 3,000 fake bios from sentence templates (26 training templates), filled
+  with invented names, emails, Australian-format phone numbers, dates,
+  addresses, employers, schools and cities. About 1 in 7 bios contains no
+  personal info at all.
 - Split 80 / 10 / 10 into train / val / test.
 - **Fair test set:** the test split uses (1) sentence templates never seen in
   training and (2) names, employers, schools, streets and cities held back
   from training (the last 3 of each list). Train/test overlap for NAME,
   EMPLOYER, SCHOOL and LOCATION is 0.
+- **Fixed test set:** the test bios come from their own random seed, so
+  changing the training templates never changes the test set.
 
-## Baseline results (regex only, test set, 300 bios, 374 items)
+## Results (test set: 300 bios, 379 items, strict span match)
 
-| Label | Precision | Recall | F1 |
+| Version | What changed | Overall F1: average (range) | Runs |
 | --- | --- | --- | --- |
-| EMAIL, PHONE, DOB, ADDRESS | 1.000 | 1.000 | 1.000 |
-| NAME, EMPLOYER, SCHOOL, LOCATION | 0.000 | 0.000 | 0.000 |
-| **All (micro)** | 1.000 | 0.422 | **0.594** |
+| Regex baseline | Hand-written patterns, no training | 0.567 (fixed) | 1 |
+| Model v1 | 12 training templates, 3 school names | 0.581 (0.555–0.601) | 4 |
+| **Model v2** | **+12 templates with info mid-line and several items per line, +7 school names** | **0.931 (0.854–0.980)** | 5 |
 
-Regexes handle fixed formats and miss free-form details entirely. The
-trained model has to beat **F1 0.594** overall, mainly by finding names,
-employers, schools and places.
+Regexes score 1.000 on emails, phones, dates and addresses, and 0.000 on
+names, employers, schools and places. v2 finds all eight kinds. GPU
+training has some randomness, so the score changes a little from run to
+run; the notebook keeps one full run (0.925) with its table and chart.
+
+**Error analysis (v1 → v2).** In v1 every email ended its sentence, so the
+model learned "the email runs to the end of the line" and swallowed the next
+item in new layouts (`Mail: … / Home: …`). It had also seen only 3 school
+names, so it missed names with "Grammar" or "TAFE". v2 changed the training
+data only; the test templates and names are still never seen in training.
 
 ## Limitations to state in the report
 
-- The data is synthetic. Fixed formats match the regexes exactly, so the
-  baseline's 1.000 on emails and phones is optimistic. Real bios are messier
-  (emoji, slang, "call me on oh-four...", typos).
+- The data is synthetic, so 0.93 is an upper bound. Fixed formats match the
+  regexes exactly, so the baseline's 1.000 on emails and phones is
+  optimistic too. Real bios are messier (emoji, slang, "call me on
+  oh-four...", typos).
+- Unfamiliar names get mislabelled: in the notebook's example, "Northside
+  Hospital" comes out as a `SCHOOL`, because no training employer is a
+  hospital.
 - Next improvement: hand-label a small set of realistic, made-up bios as a
   second test set, without using real people's data.
 - **Ethics:** don't collect real people's profiles to train on. That is
