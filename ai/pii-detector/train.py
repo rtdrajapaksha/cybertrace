@@ -64,24 +64,27 @@ class SpanDataset(torch.utils.data.Dataset):
 
 
 def predict_spans(text, model, tokenizer, device):
-    """Runs the model on one text and joins B-/I- tokens back into character spans."""
+    """Runs the model on one text and joins B-/I- tokens back into character spans.
+    Each span's "score" is the model's lowest confidence over its tokens (0-1)."""
     enc = tokenizer(text, return_offsets_mapping=True, truncation=True,
                     max_length=128, return_tensors="pt")
     offsets = enc.pop("offset_mapping")[0].tolist()
     with torch.no_grad():
         logits = model(**{k: v.to(device) for k, v in enc.items()}).logits[0]
-    tags = [ID2TAG[i] for i in logits.argmax(-1).tolist()]
+    confidence, ids = logits.softmax(-1).max(-1)
+    tags = [ID2TAG[i] for i in ids.tolist()]
 
     spans, current = [], None
-    for (start, end), tag in zip(offsets, tags):
+    for (start, end), tag, conf in zip(offsets, tags, confidence.tolist()):
         if start == end:
             continue
         if tag.startswith("B-") or (tag.startswith("I-") and (not current or current["label"] != tag[2:])):
             if current:
                 spans.append(current)
-            current = {"start": start, "end": end, "label": tag[2:]}
+            current = {"start": start, "end": end, "label": tag[2:], "score": conf}
         elif tag.startswith("I-") and current:
             current["end"] = end
+            current["score"] = min(current["score"], conf)
         else:
             if current:
                 spans.append(current)
