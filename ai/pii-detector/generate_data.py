@@ -142,6 +142,7 @@ def main():
     args = ap.parse_args()
 
     rng = random.Random(args.seed)
+    test_rng = random.Random(args.seed + 1000)
 
     # 80 / 10 / 10 split. Train and val share TEMPLATES; test uses TEST_TEMPLATES.
     n_train, n_val = int(args.n * 0.8), int(args.n * 0.1)
@@ -150,7 +151,9 @@ def main():
     splits = {
         "train": seen[:n_train],
         "val": seen[n_train:],
-        "test": [build_record(rng.choice(TEST_TEMPLATES), rng, test=True) for _ in range(n_test)],
+        # The test set has its own random generator, so changing the training
+        # templates never changes the test bios (results stay comparable).
+        "test": [build_record(test_rng.choice(TEST_TEMPLATES), test_rng, test=True) for _ in range(n_test)],
     }
     os.makedirs(args.out, exist_ok=True)
     for name, rows in splits.items():
