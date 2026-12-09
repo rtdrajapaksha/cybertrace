@@ -101,13 +101,18 @@ export async function runScan(options) {
 async function runRealScan({ identifier, type, onProgress, signal }) {
   const steps = scanStepsFor(type);
   let finished = false;
-  const request = apiJson('/api/scans', { method: 'POST', body: { identifier: identifier.trim(), type } })
-    .finally(() => { finished = true; });
+  const controller = new AbortController(); // lets Cancel really stop the request
+  const request = apiJson('/api/scans', {
+    method: 'POST', body: { identifier: identifier.trim(), type }, signal: controller.signal,
+  }).finally(() => { finished = true; });
   request.catch(() => {}); // handled below
 
   let percent = 0;
   while (!finished) {
-    if (signal?.cancelled) throw new Error('cancelled');
+    if (signal?.cancelled) {
+      controller.abort();
+      throw new Error('cancelled');
+    }
     await wait(120);
     percent = Math.min(percent + (percent < 60 ? 3 : percent < 85 ? 1 : 0.2), 95);
     onProgress?.(Math.min(Math.floor(percent / (100 / steps.length)), steps.length - 1), Math.round(percent));

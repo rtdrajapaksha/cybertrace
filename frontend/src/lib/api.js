@@ -15,7 +15,8 @@ export class ApiError extends Error {
 }
 
 // fetch() with the user's login token. Returns the raw Response.
-export async function apiRequest(path, { method = 'GET', body } = {}) {
+// Pass an AbortController's `signal` to be able to cancel the request.
+export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   let res;
@@ -27,8 +28,10 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
         ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     });
   } catch {
+    if (signal?.aborted) throw new Error('cancelled');
     throw new ApiError(0, 'Couldn’t reach the CyberTrace server. Check your connection and try again.');
   }
   if (!res.ok) {
