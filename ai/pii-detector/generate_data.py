@@ -30,7 +30,12 @@ CITIES = ["Melbourne", "Sydney", "Brisbane", "Adelaide", "Perth", "Colombo", "Ka
           "Auckland", "Hobart", "Geelong"]
 EMPLOYERS = ["Acme Analytics", "BlueRiver Bank", "Northwind Logistics", "Pixel Forge",
              "GreenLeaf Health", "Orbit Telecom", "Summit Retail", "Kestrel Labs"]
+# v2: more training schools, so the model learns words like "Grammar" and
+# "TAFE" mean a school. The last 3 (test only) are unchanged.
 SCHOOLS = ["Victoria University", "Westbrook High School", "Lakeside College",
+           "Hillcrest Grammar", "Bayview TAFE", "Southgate University",
+           "Harbour Institute of Technology", "Greenvale Secondary College",
+           "Maple Primary School", "Northgate Polytechnic",
            "City Institute of Technology", "Riverside Grammar", "Eastfield TAFE"]
 DOMAINS = ["example.com", "mail.example", "inbox.test", "webmail.example.org"]
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
@@ -98,6 +103,23 @@ TEMPLATES = [
     "Business enquiries: {EMAIL}",
     "Just a {FILLER} who likes long walks.",          # no PII: teaches the model to stay quiet
     "Posting about tech, games and coffee.",          # no PII
+    # v2: personal info in the MIDDLE of lines and several items per line.
+    # In v1 every email ended the sentence, so the model learned "email =
+    # everything to the end of the line" and failed on new layouts.
+    "Email: {EMAIL} · Phone: {PHONE}",
+    "{EMAIL} (work) | {FILLER}",
+    "Find me at {ADDRESS} or ring {PHONE}",
+    "{ADDRESS} is home for now. {FILLER}.",
+    "Went to {SCHOOL}, then joined {EMPLOYER}.",
+    "{SCHOOL} graduate | {LOCATION} | {FILLER}",
+    "Ex-{SCHOOL}. Now a {FILLER} at {EMPLOYER}.",
+    "I'm {NAME} ({DOB}), {FILLER} in {LOCATION}",
+    "Contact {NAME} on {EMAIL} or {PHONE} anytime",
+    "Office: {ADDRESS} | {EMAIL}",
+    "{LOCATION} based. Alumni of {SCHOOL}.",
+    "Old address {ADDRESS}, new email {EMAIL}, same {FILLER}.",
+    "No contact details here, sorry.",                # no PII
+    "Weekend {FILLER}, weekday {FILLER}.",            # no PII
 ]
 
 
