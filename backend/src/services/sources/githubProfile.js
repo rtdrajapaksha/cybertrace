@@ -13,7 +13,7 @@ async function checkGithub(username) {
   const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
     headers, signal: AbortSignal.timeout(env.sourceTimeoutMs),
   });
-  if (res.status === 404) return { results: [], profileText: '' };
+  if (res.status === 404) return { results: [], profileText: '', login: username };
   if (!res.ok) throw new Error(`GitHub returned HTTP ${res.status}`);
   const u = await res.json();
 
@@ -54,9 +54,10 @@ async function checkGithub(username) {
     });
   }
 
-  // Text the AI personal-info detector will read later (ai/pii-detector).
-  const profileText = [u.name, u.bio, u.company, u.location, u.blog].filter(Boolean).join('. ');
-  return { results, profileText };
+  // Free-text bio for the AI personal-info detector (ai/pii-detector). Name,
+  // company and location are already reported above, so only the bio is sent.
+  const profileText = u.bio || '';
+  return { results, profileText, login: u.login };
 }
 
 module.exports = { checkGithub };

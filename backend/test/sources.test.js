@@ -43,13 +43,13 @@ test('breaches: server error throws so the scan can report it', async () => {
 
 test('github: profile with personal details is MEDIUM, plus email finding', async () => {
   mockFetch({ 'api.github.com': [200, {
-    login: 'octo', name: 'Octo Cat', location: 'Melbourne', email: 'o@c.com', updated_at: new Date().toISOString(),
+    login: 'octo', name: 'Octo Cat', bio: 'Cat lover from Melbourne', location: 'Melbourne', email: 'o@c.com', updated_at: new Date().toISOString(),
   }] });
   const { results, profileText } = await checkGithub('octo');
   assert.equal(results[0].severity, 'MEDIUM');
   assert.ok(results[0].exposed.includes('Location'));
   assert.ok(results.some((r) => r.tip === 'hide_email_commits'));
-  assert.match(profileText, /Octo Cat/);
+  assert.equal(profileText, 'Cat lover from Melbourne'); // only the bio goes to the AI
 });
 
 test('github: unknown user gives no findings, old account is flagged inactive', async () => {

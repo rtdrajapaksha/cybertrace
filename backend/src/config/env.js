@@ -21,4 +21,6 @@ module.exports = {
   maxBreachFindings: 10,
   // Each user may start this many scans per 24 hours (protects the free APIs).
   maxScansPerDay: Number(process.env.MAX_SCANS_PER_DAY) || 10,
+  // Optional: the AI personal-info detector (ai/pii-detector/serve.py).
+  piiServiceUrl: (process.env.PII_SERVICE_URL || '').replace(/\/$/, ''),
 };

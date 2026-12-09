@@ -3,13 +3,8 @@
 // so one broken source never fails the whole scan.
 const { checkBreaches } = require('./sources/xposedOrNot');
 const { checkGithub } = require('./sources/githubProfile');
+const { analyseProfileText } = require('./sources/piiDetector');
 const { log } = require('../utils/logger');
-
-// Hook for the AI personal-info detector (ai/pii-detector). Returns no
-// findings until that model is trained and served.
-async function analyseProfileText(_text) {
-  return [];
-}
 
 async function safely(name, fn) {
   try {
@@ -23,25 +18,30 @@ async function safely(name, fn) {
 async function runChecks(identifier, type) {
   const results = [];
   const warnings = [];
+  let failedSources = 0;
 
   if (type === 'EMAIL') {
     const r = await safely('Breach', () => checkBreaches(identifier));
-    if (r.ok) results.push(...r.value.results); else warnings.push('Breach check was unavailable.');
+    if (r.ok) results.push(...r.value.results);
+    else { failedSources += 1; warnings.push('Breach check was unavailable.'); }
   }
 
   if (type === 'USERNAME') {
     const r = await safely('GitHub', () => checkGithub(identifier));
     if (r.ok) {
       results.push(...r.value.results);
-      results.push(...await analyseProfileText(r.value.profileText));
+      // The AI detector is an extra: if it's down, the scan still completes.
+      const ai = await safely('PII detector', () => analyseProfileText(r.value.profileText, `GitHub · @${r.value.login}`));
+      if (ai.ok) results.push(...ai.value); else warnings.push('AI detector was unavailable.');
     } else {
+      failedSources += 1;
       warnings.push('GitHub check was unavailable.');
     }
   }
 
   // If every source failed, the scan can't be trusted: let the caller mark it FAILED.
   const sourcesTried = 1;
-  if (warnings.length === sourcesTried) {
+  if (failedSources === sourcesTried) {
     throw Object.assign(new Error('We couldn’t reach the scan sources. Please try again in a minute.'), {
       status: 502, expose: true,
     });
@@ -50,4 +50,4 @@ async function runChecks(identifier, type) {
   return { results, warnings };
 }
 
-module.exports = { runChecks, analyseProfileText };
+module.exports = { runChecks };
