@@ -4,7 +4,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle } from 'react-native-svg';
+import { HeroScoreRing as ScoreRing } from '../components/RiskScoreCard';
 import { DemoBadge, Screen, timeAgo } from '../components/ui';
 import { brand, font, radius, space, useTheme } from '../theme/theme';
 import { useAuth } from '../state/authStore';
@@ -18,24 +18,6 @@ function firstName(profile, user) {
   return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : 'there';
 }
 
-// Ring that fills with the risk score (0–100).
-function ScoreRing({ score, size = 96, stroke = 10 }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Rotated so the ring starts at 12 o'clock. */}
-      <Svg width={size} height={size} style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={brand.heroField} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2} cy={size / 2} r={r} stroke={brand.accent} strokeWidth={stroke} fill="none" strokeLinecap="round"
-          strokeDasharray={`${(c * Math.min(score, 100)) / 100} ${c}`}
-        />
-      </Svg>
-      <Text style={[styles.ringNumber, { color: brand.heroText }]}>{score}</Text>
-    </View>
-  );
-}
 
 function Hero({ name, latest, onProfile, onScan, onResults }) {
   const insets = useSafeAreaInsets();

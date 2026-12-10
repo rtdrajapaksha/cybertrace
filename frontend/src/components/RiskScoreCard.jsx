@@ -4,8 +4,28 @@ import { StyleSheet, View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { BlockBar, Card, Mono, T } from './ui';
-import { font, space, useTheme } from '../theme/theme';
+import { brand, font, space, useTheme } from '../theme/theme';
 import { RISK_COPY } from '../utils/riskScoring';
+
+// Sand ring on the slate header (Home and Scan results) that fills with the
+// risk score (0–100).
+export function HeroScoreRing({ score, size = 96, stroke = 10 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Rotated so the ring starts at 12 o'clock. */}
+      <Svg width={size} height={size} style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={brand.heroField} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2} cy={size / 2} r={r} stroke={brand.accent} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={`${(c * Math.min(score, 100)) / 100} ${c}`}
+        />
+      </Svg>
+      <Text style={{ fontFamily: font.extrabold, fontSize: size * 0.29, color: brand.heroText }}>{score}</Text>
+    </View>
+  );
+}
 
 export function ScoreGauge({ score, level, size = 132, stroke = 12 }) {
   const { colors } = useTheme();
