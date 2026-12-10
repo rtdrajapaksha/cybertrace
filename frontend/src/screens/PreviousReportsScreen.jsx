@@ -34,6 +34,47 @@ function Trend({ scans }) {
   );
 }
 
+// Three quick stats across all scans, shown in the header.
+function SummaryStrip({ scans }) {
+  const lowest = Math.min(...scans.map((s) => s.risk_score));
+  const done = scans.reduce((n, s) => n + s.completedTips.length, 0);
+  const total = scans.reduce((n, s) => n + s.recommendations.length, 0);
+  const stats = [
+    { label: scans.length === 1 ? 'Scan' : 'Scans', value: String(scans.length) },
+    { label: 'Lowest score', value: String(lowest) },
+    { label: 'Fixes done', value: `${done} of ${total}` },
+  ];
+  return (
+    <View style={[styles.stats, { backgroundColor: brand.heroField }]}>
+      {stats.map((s, i) => (
+        <View key={s.label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: brand.hero }]}>
+          <Text style={[styles.statValue, { color: brand.accent }]}>{s.value}</Text>
+          <Text style={[styles.statLabel, { color: brand.heroMuted }]}>{s.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// "2 of 3 fixes done" with a small bar, under each scan.
+function FixProgress({ scan }) {
+  const { colors } = useTheme();
+  const total = scan.recommendations.length;
+  if (!total) return null;
+  const done = scan.completedTips.length;
+  const all = done === total;
+  return (
+    <View style={styles.fixRow}>
+      <View style={[styles.fixTrack, { backgroundColor: colors.cardAlt }]}>
+        <View style={[styles.fixFill, { width: `${(done / total) * 100}%`, backgroundColor: all ? colors.mintInk : colors.primary }]} />
+      </View>
+      <Text style={[styles.fixText, { color: all ? colors.mintInk : colors.textMuted }]}>
+        {all ? 'All fixes done' : `${done} of ${total} fixes done`}
+      </Text>
+    </View>
+  );
+}
+
 function ChangePill({ change }) {
   const up = change > 0;
   const label = change === 0 ? 'No change since last scan' : `${up ? '+' : ''}${change} since last scan`;
@@ -63,9 +104,10 @@ function HistoryRow({ scan, last, onOpen, onReport, onDelete }) {
         <View style={{ flex: 1 }}>
           <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>{scan.identifier}</Text>
           <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
-            {formatDate(scan.created_at, true)} · {n} {n === 1 ? 'finding' : 'findings'}
+            {formatDate(scan.created_at)} · {n} {n === 1 ? 'finding' : 'findings'}
           </Text>
           <Text style={[styles.rowRisk, { color: risk.fg }]}>{RISK_COPY[scan.risk_level].label}</Text>
+          <FixProgress scan={scan} />
         </View>
       </Pressable>
       <Pressable onPress={onReport} hitSlop={6} accessibilityRole="button" accessibilityLabel="View report" style={[styles.action, { backgroundColor: colors.sky }]}>
@@ -92,6 +134,7 @@ export default function PreviousReportsScreen({ navigation }) {
   return (
     <Screen padded={false} edges={[]}>
       <PageHero title="Scan history" subtitle={subtitle}>
+        {scans.length ? <SummaryStrip scans={scans} /> : null}
         {scans.length > 1 ? (
           <View style={{ marginTop: space.md, gap: space.sm }}>
             <View style={styles.trendHead}>
@@ -129,6 +172,23 @@ export default function PreviousReportsScreen({ navigation }) {
                 />
               ))}
             </View>
+
+            {scans.length === 1 ? (
+              <View style={[styles.nudge, { backgroundColor: colors.card }]}>
+                <View style={[styles.nudgeIcon, { backgroundColor: colors.lavender }]}>
+                  <Ionicons name="calendar-outline" size={20} color={colors.lavenderInk} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.rowTitle, { color: colors.text }]}>Track your progress</Text>
+                  <Text style={[styles.nudgeText, { color: colors.textMuted }]}>
+                    Scan again in a week to see if your risk goes down. Your scores will show here as a chart.
+                  </Text>
+                  <Pressable onPress={() => navigation.navigate('Scan')} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+                    <Text style={[styles.nudgeLink, { color: colors.primary }]}>Scan again</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </>
         )}
       </View>
@@ -171,5 +231,17 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: font.bold, fontSize: 15 },
   rowSub: { fontFamily: font.regular, fontSize: 13, marginTop: 2 },
   rowRisk: { fontFamily: font.bold, fontSize: 12, marginTop: 3 },
+  stats: { flexDirection: 'row', marginTop: space.md, paddingVertical: 12, borderRadius: radius.tile },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { fontFamily: font.extrabold, fontSize: 20 },
+  statLabel: { fontFamily: font.medium, fontSize: 12, marginTop: 2 },
+  fixRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  fixTrack: { width: 56, height: 6, borderRadius: 3, overflow: 'hidden' },
+  fixFill: { height: 6, borderRadius: 3 },
+  fixText: { fontFamily: font.medium, fontSize: 12 },
+  nudge: { flexDirection: 'row', gap: 12, borderRadius: radius.card, padding: space.md },
+  nudgeIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  nudgeText: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  nudgeLink: { fontFamily: font.bold, fontSize: 14 },
   action: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
