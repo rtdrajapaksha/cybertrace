@@ -4,7 +4,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { brand, contentColumn, font, mono, radius, space, type, useTheme } from '../theme/theme';
 
@@ -42,6 +42,25 @@ export function HeroHeader({ title, subtitle, prompt, onBack, right, children })
       ) : null}
       {title ? <Text style={[type.h1, { color: brand.heroText, marginTop: space.sm }]}>{title}</Text> : null}
       {subtitle ? <Text style={[type.small, { color: brand.heroMuted, marginTop: 6 }]}>{subtitle}</Text> : null}
+      {children}
+    </View>
+  );
+}
+
+// Slate page header with rounded bottom corners, as on Home. Use inside
+// <Screen padded={false} edges={[]}>; it handles the top safe area itself.
+export function PageHero({ title, subtitle, onBack, right, children }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.pageHero, { paddingTop: insets.top + (onBack || right ? space.md : space.xl) }]}>
+      {onBack || right ? (
+        <View style={styles.heroTop}>
+          {onBack ? <IconButton icon="arrow-back" onPress={onBack} color={brand.heroText} label="Go back" /> : <View />}
+          {right}
+        </View>
+      ) : null}
+      <Text role="heading" style={[styles.pageHeroTitle, { color: brand.heroText }]}>{title}</Text>
+      {subtitle ? <Text style={[styles.pageHeroSub, { color: brand.heroMuted }]} numberOfLines={2}>{subtitle}</Text> : null}
       {children}
     </View>
   );
@@ -451,6 +470,16 @@ const styles = StyleSheet.create({
     paddingBottom: space.xl + space.md,
   },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 40 },
+  pageHero: {
+    ...contentColumn,
+    backgroundColor: brand.hero,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.lg + 4,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+  },
+  pageHeroTitle: { fontFamily: font.extrabold, fontSize: 26, lineHeight: 32, marginTop: space.sm },
+  pageHeroSub: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 4 },
   sheet: {
     ...contentColumn,
     marginTop: -space.lg,
