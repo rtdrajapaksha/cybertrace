@@ -142,7 +142,7 @@ export default function LandingScreen({ navigation }) {
               <Text style={styles.primaryText}>Get started</Text>
             </Pressable>
             <Pressable onPress={() => navigation.navigate('Login')} accessibilityRole="button" style={styles.secondary}>
-              <Text style={styles.secondaryText}>&gt; log in</Text>
+              <Text style={styles.secondaryText}>Log in</Text>
             </Pressable>
           </View>
         </View>

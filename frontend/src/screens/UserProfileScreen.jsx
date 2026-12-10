@@ -54,7 +54,7 @@ export default function UserProfileScreen({ navigation }) {
   return (
     <Screen>
       <PageTitle
-        prompt="whoami"
+        prompt="profile"
         title="Profile"
         right={<IconButton icon="settings-outline" onPress={() => navigation.navigate('Settings')} label="Open settings" />}
       />

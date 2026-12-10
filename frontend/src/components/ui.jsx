@@ -36,8 +36,9 @@ export function HeroHeader({ title, subtitle, prompt, onBack, right, children })
         ) : <View />}
         {right}
       </View>
+      {/* Decorative "$ command" line: the title below says the same in plain words. */}
       {prompt ? (
-        <Text style={{ fontFamily: mono, fontSize: 13, color: brand.accent, marginTop: space.sm }}>$ {prompt}</Text>
+        <Text aria-hidden style={{ fontFamily: mono, fontSize: 13, color: brand.accent, marginTop: space.sm }}>$ {prompt}</Text>
       ) : null}
       {title ? <Text style={[type.h1, { color: brand.heroText, marginTop: space.sm }]}>{title}</Text> : null}
       {subtitle ? <Text style={[type.small, { color: brand.heroMuted, marginTop: 6 }]}>{subtitle}</Text> : null}
@@ -72,17 +73,18 @@ export function Card({ children, style, onPress, tone, highlight }) {
   );
 }
 
-// Terminal-style section title: "> recent scans".
+// Terminal-style section title: "> Recent scans". The ">" is decorative and
+// hidden from screen readers; titles and links keep normal capitalisation.
 export function SectionHeader({ title, actionLabel, onAction, style }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.sectionHeader, style]}>
-      <Text style={{ fontFamily: mono, fontSize: 14, color: colors.text }}>
-        <Text style={{ color: colors.primary }}>&gt; </Text>{title.toLowerCase()}
+      <Text role="heading" style={{ fontFamily: mono, fontSize: 14, color: colors.text }}>
+        <Text aria-hidden style={{ color: colors.primary }}>&gt; </Text>{title}
       </Text>
       {actionLabel ? (
-        <Pressable onPress={onAction} hitSlop={8} style={styles.row}>
-          <Text style={{ fontFamily: mono, fontSize: 12, color: colors.textMuted }}>{actionLabel.toLowerCase()}</Text>
+        <Pressable onPress={onAction} hitSlop={8} style={styles.row} accessibilityRole="button">
+          <Text style={{ fontFamily: mono, fontSize: 12, color: colors.textMuted }}>{actionLabel}</Text>
           <Ionicons name="chevron-forward" size={13} color={colors.textMuted} />
         </Pressable>
       ) : null}
@@ -96,7 +98,7 @@ export function PageTitle({ prompt, title, subtitle, right, style }) {
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, marginTop: space.sm, marginBottom: space.md }, style]}>
       <View style={{ flex: 1 }}>
-        {prompt ? <Text style={{ fontFamily: mono, fontSize: 12, color: colors.primary, marginBottom: 2 }}>$ {prompt}</Text> : null}
+        {prompt ? <Text aria-hidden style={{ fontFamily: mono, fontSize: 12, color: colors.primary, marginBottom: 2 }}>$ {prompt}</Text> : null}
         <Text style={[type.h1, { color: colors.text }]}>{title}</Text>
         {subtitle ? <Text style={[type.small, { color: colors.textMuted }]} numberOfLines={1}>{subtitle}</Text> : null}
       </View>

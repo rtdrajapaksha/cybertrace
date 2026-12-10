@@ -26,7 +26,7 @@ function PromptHeader({ handle, onProfile }) {
   }, []);
   return (
     <View style={styles.header}>
-      <Text style={{ fontFamily: mono, fontSize: 14, color: colors.primary, flex: 1 }} numberOfLines={1}>
+      <Text style={{ fontFamily: mono, fontSize: 14, color: colors.primary, flex: 1 }} numberOfLines={1} accessibilityLabel={`Signed in as ${handle}`}>
         {handle}@cybertrace:~$<Text style={{ opacity: on ? 1 : 0 }}> █</Text>
       </Text>
       <Pressable onPress={onProfile} hitSlop={8} style={styles.online} accessibilityLabel="Open profile">
@@ -137,7 +137,7 @@ export default function UserDashboardScreen({ navigation }) {
 
       {latest ? (
         <>
-          <SectionHeader title="Findings" actionLabel="details" onAction={() => navigation.navigate('AnalysisResults', { scanId: latest.scan_id })} />
+          <SectionHeader title="Findings" actionLabel="Details" onAction={() => navigation.navigate('AnalysisResults', { scanId: latest.scan_id })} />
           <FindingsBars scan={latest} />
 
           {openTips.length > 0 ? (
@@ -159,18 +159,18 @@ export default function UserDashboardScreen({ navigation }) {
         </>
       ) : null}
 
-      <SectionHeader title="Commands" />
+      <SectionHeader title="Quick actions" />
       <View style={styles.commands}>
-        <Command icon="scan" label="new_scan" onPress={() => navigation.navigate('Scan')} />
-        <Command icon="time-outline" label="history" onPress={() => navigation.navigate('History')} />
-        <Command icon="bulb-outline" label="tips" onPress={() => navigation.navigate('Tips')} />
+        <Command icon="scan" label="New scan" onPress={() => navigation.navigate('Scan')} />
+        <Command icon="time-outline" label="History" onPress={() => navigation.navigate('History')} />
+        <Command icon="bulb-outline" label="Tips" onPress={() => navigation.navigate('Tips')} />
       </View>
 
       {scans.length ? (
         <>
           <SectionHeader
             title="History"
-            actionLabel={scans.length > 3 ? 'see all' : undefined}
+            actionLabel={scans.length > 3 ? 'See all' : undefined}
             onAction={() => navigation.navigate('History')}
           />
           <Card style={{ paddingVertical: 4 }}>
