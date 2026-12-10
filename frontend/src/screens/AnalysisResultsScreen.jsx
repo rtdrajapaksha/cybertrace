@@ -5,7 +5,7 @@ import RiskScoreCard from '../components/RiskScoreCard';
 import ExposureListItem from '../components/ExposureListItem';
 import { TipCard } from './AIRecommendationsScreen';
 import {
-  Banner, Button, Card, ConfirmDialog, DemoBadge, EmptyState, IconBubble, IconButton, Muted,
+  Banner, Button, Card, ConfirmDialog, DemoBadge, DemoNotice, EmptyState, IconBubble, IconButton, Muted,
   RiskBadge, Screen, SectionHeader, T, formatDate,
 } from '../components/ui';
 import { space } from '../theme/theme';
@@ -50,6 +50,8 @@ export default function AnalysisResultsScreen({ route, navigation }) {
           <Banner tone="mint" icon="checkmark-circle" text="Scan complete. Here’s what we found." />
         </View>
       ) : null}
+
+      {scan.demo ? <DemoNotice /> : null}
 
       <RiskScoreCard
         scan={scan}

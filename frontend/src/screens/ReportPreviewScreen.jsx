@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  Banner, Button, Card, DemoBadge, EmptyState, IconButton, Muted, RiskBadge, Screen, T, formatDate,
+  Banner, Button, Card, DemoBadge, DemoNotice, EmptyState, IconButton, Muted, RiskBadge, Screen, T, formatDate,
 } from '../components/ui';
 import { ScoreGauge } from '../components/RiskScoreCard';
 import { font, space, useTheme } from '../theme/theme';
@@ -48,6 +48,8 @@ export default function ReportPreviewScreen({ route, navigation }) {
         <T variant="h3">Privacy report</T>
         <View style={{ width: 40 }} />
       </View>
+
+      {scan.demo ? <DemoNotice /> : null}
 
       <Card style={{ gap: space.md }}>
         <View style={styles.brandRow}>

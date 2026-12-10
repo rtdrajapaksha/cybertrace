@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  Banner, BlockBar, Card, EmptyState, IconBubble, IconButton, PageTitle, RiskBadge, Screen, T,
+  Banner, BlockBar, Card, DemoNotice, EmptyState, IconBubble, IconButton, PageTitle, RiskBadge, Screen, T,
 } from '../components/ui';
 import { font, radius, space, useTheme } from '../theme/theme';
 import { useScans } from '../state/scanStore';
@@ -88,6 +88,7 @@ export default function AIRecommendationsScreen({ route, navigation }) {
     <Screen>
       {fromStack ? <IconButton icon="arrow-back" onPress={() => navigation.goBack()} label="Go back" /> : null}
       <PageTitle prompt="tips" title="Privacy tips" subtitle={`For ${scan.identifier}`} />
+      {scan.demo ? <DemoNotice /> : null}
 
       <Card highlight style={{ gap: space.sm + 4 }}>
         <View style={styles.progressTop}>

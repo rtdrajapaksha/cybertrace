@@ -163,6 +163,20 @@ export function DemoBadge() {
   return <Pill label="Demo data" icon="flask" fg={colors.skyInk} bg={colors.sky} />;
 }
 
+// Clear warning shown above demo scan results, so sample findings are never
+// mistaken for real ones (demo mode = no backend connected).
+export function DemoNotice({ style }) {
+  return (
+    <View style={[{ marginBottom: space.md }, style]}>
+      <Banner
+        tone="peach"
+        icon="flask"
+        text="Sample data: this isn’t a real scan. These findings are made up to show how CyberTrace works, so don’t act on them."
+      />
+    </View>
+  );
+}
+
 // Pastel circle with an icon in it.
 export function IconBubble({ icon, tone = 'mint', size = 44 }) {
   const { colors } = useTheme();
