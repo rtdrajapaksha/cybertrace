@@ -1,36 +1,38 @@
 // CyberTrace design tokens. Every screen reads colours, fonts, spacing and
 // radius from here (report NFR-22: tokens, not literal values in screens).
 //
-// Look: soft light background, white rounded cards, deep teal primary,
-// pastel tiles (lavender / peach / mint / sky) and a lime highlight.
+// Look: "hacker terminal" green in both modes. Dark = near-black with neon
+// green; light = the same brand on a pale green-white, with a deeper green
+// so text and buttons stay readable (all text pairs meet WCAG AA, 4.5:1).
 import { createContext, createElement, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const light = {
   mode: 'light',
-  bg: '#EEF1EF',
+  bg: '#F2F7F4',           // pale green-white
   card: '#FFFFFF',
-  cardAlt: '#F4F6F5',
-  border: '#E2E7E5',
-  text: '#132224',
-  textMuted: '#667778',
-  primary: '#1E4A4C',      // deep teal: hero areas, primary buttons, active tab
+  cardAlt: '#E9F2EC',
+  border: '#D3E3D9',
+  text: '#07110D',         // same ink as the dark background
+  textMuted: '#4E6B5C',
+  primary: '#0B7A3E',      // terminal green, deepened for white backgrounds
   onPrimary: '#FFFFFF',
-  onPrimaryMuted: '#B9CDCC',
-  lime: '#C8F04D',         // highlight: underlines, active dots, badges
-  onLime: '#1E4A4C',
-  lavender: '#E4DAFB', lavenderInk: '#5B3FA8',
-  peach: '#FBEDE3',    peachInk: '#B0602A',
-  mint: '#DCF2E3',     mintInk: '#237A4B',
-  sky: '#DDEBF6',      skyInk: '#2C5E86',
-  danger: '#C2412D',
-  overlay: 'rgba(10, 25, 26, 0.45)',
+  onPrimaryMuted: '#B6DCC6',
+  lime: '#39FF88',         // same neon as dark mode, for badges and step dots
+  onLime: '#07110D',
+  // Same idea as dark mode: one soft green chip, coloured ink.
+  lavender: '#E9F2EC', lavenderInk: '#4B4FC2',
+  peach: '#E9F2EC',    peachInk: '#B4471F',
+  mint: '#E9F2EC',     mintInk: '#0B7A3E',
+  sky: '#E9F2EC',      skyInk: '#1D6296',
+  danger: '#C62A47',
+  overlay: 'rgba(7, 17, 13, 0.45)',
   risk: {
-    LOW:      { fg: '#237A4B', bg: '#DCF2E3', icon: 'shield-checkmark' },
-    MEDIUM:   { fg: '#A3620B', bg: '#FCEFD9', icon: 'alert-circle' },
-    HIGH:     { fg: '#C2412D', bg: '#FBE3DE', icon: 'warning' },
-    CRITICAL: { fg: '#8A1C2B', bg: '#F6D5DA', icon: 'flame' },
+    LOW:      { fg: '#0B7A3E', bg: '#DDF3E5', icon: 'shield-checkmark' },
+    MEDIUM:   { fg: '#8F5A00', bg: '#FBF0D6', icon: 'alert-circle' },
+    HIGH:     { fg: '#B4471F', bg: '#FBE6DC', icon: 'warning' },
+    CRITICAL: { fg: '#B0213E', bg: '#F9DDE3', icon: 'flame' },
   },
 };
 
