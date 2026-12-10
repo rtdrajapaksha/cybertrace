@@ -1,11 +1,12 @@
-// Profile: who you are, your activity, edit name, change password, log out.
+// Profile: slate header with your avatar, name and activity, then account
+// actions (edit name, change password, settings, log out).
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  Banner, Card, ConfirmDialog, Field, IconButton, ListRow, Muted, PageTitle, PasswordStrength, Pill, Screen, T, formatDate,
+  Banner, ConfirmDialog, Field, IconButton, ListRow, PageHero, PasswordStrength, Screen, formatDate,
 } from '../components/ui';
-import { font, mono, space, useTheme } from '../theme/theme';
+import { brand, font, radius, space, useTheme } from '../theme/theme';
 import { useAuth } from '../state/authStore';
 import { useScans } from '../state/scanStore';
 import {
@@ -52,55 +53,63 @@ export default function UserProfileScreen({ navigation }) {
   };
 
   return (
-    <Screen>
-      <PageTitle
-        prompt="profile"
+    <Screen padded={false} edges={[]}>
+      <PageHero
         title="Profile"
-        right={<IconButton icon="settings-outline" onPress={() => navigation.navigate('Settings')} label="Open settings" />}
-      />
-
-      <Card style={styles.idCard}>
-        <View style={[styles.avatar, { backgroundColor: colors.lavender, borderColor: colors.card }]}>
-          <Text style={[styles.initials, { color: colors.lavenderInk }]}>{initials}</Text>
+        right={<IconButton icon="settings-outline" color={brand.heroText} onPress={() => navigation.navigate('Settings')} label="Open settings" />}
+      >
+        <View style={styles.idRow}>
+          <View style={[styles.avatar, { backgroundColor: brand.accent }]}>
+            <Text style={[styles.initials, { color: brand.hero }]}>{initials}</Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[styles.name, { color: brand.heroText }]} numberOfLines={1}>{name}</Text>
+            <Text style={[styles.email, { color: brand.heroMuted }]} numberOfLines={1}>{user?.email}</Text>
+            <View style={styles.pills}>
+              <View style={[styles.pill, { backgroundColor: brand.heroField }]}>
+                <Ionicons name="checkmark-circle" size={13} color={brand.accent} />
+                <Text style={[styles.pillText, { color: brand.heroText }]}>Verified email</Text>
+              </View>
+              {profile?.created_at ? (
+                <View style={[styles.pill, { backgroundColor: brand.heroField }]}>
+                  <Text style={[styles.pillText, { color: brand.heroText }]}>Since {formatDate(profile.created_at)}</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
         </View>
-        <T variant="h2" style={{ marginTop: space.sm }}>{name}</T>
-        <Muted>{user?.email}</Muted>
-        <View style={styles.pills}>
-          <Pill label="Verified email" icon="checkmark-circle" fg={colors.mintInk} bg={colors.mint} />
-          {profile?.created_at ? (
-            <Pill label={`Member since ${formatDate(profile.created_at)}`} fg={colors.textMuted} bg={colors.cardAlt} />
+
+        <View style={[styles.stats, { backgroundColor: brand.heroField }]}>
+          {[
+            { label: 'Scans', value: scans.length },
+            { label: 'Findings', value: findings },
+            { label: 'Tips done', value: tipsDone },
+          ].map((s, i) => (
+            <View key={s.label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: brand.hero }]}>
+              <Text style={[styles.statValue, { color: brand.accent }]}>{s.value}</Text>
+              <Text style={[styles.statLabel, { color: brand.heroMuted }]}>{s.label}</Text>
+            </View>
+          ))}
+        </View>
+      </PageHero>
+
+      <View style={styles.body}>
+        {toast ? <Banner tone="mint" icon="checkmark-circle" text={toast} /> : null}
+
+        <Text role="heading" style={[styles.groupTitle, { color: colors.text }]}>Account</Text>
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <ListRow icon="person-outline" tone="lavender" title="Edit name" subtitle="Update how your name appears" onPress={() => open('name')} />
+          <ListRow icon="key-outline" tone="peach" title="Change password" subtitle="Set a new password for your account" onPress={() => open('password')} />
+          <ListRow icon="settings-outline" tone="sky" title="Settings" subtitle="Appearance, notifications and data" onPress={() => navigation.navigate('Settings')} last={profile?.role !== 'admin'} />
+          {profile?.role === 'admin' ? (
+            <ListRow icon="shield-checkmark-outline" tone="peach" title="Admin dashboard" subtitle="Users, sign-ups and activity" onPress={() => navigation.navigate('Admin')} last />
           ) : null}
         </View>
-      </Card>
 
-      {toast ? <View style={{ marginTop: space.md }}><Banner tone="mint" icon="checkmark-circle" text={toast} /></View> : null}
-
-      <Card highlight style={styles.stats}>
-        {[
-          { label: 'scans', value: scans.length },
-          { label: 'findings', value: findings },
-          { label: 'tips_done', value: tipsDone },
-        ].map((s, i) => (
-          <View key={s.label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: colors.border }]}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{s.value}</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted, fontFamily: mono }]}>{s.label}</Text>
-          </View>
-        ))}
-      </Card>
-
-      <T variant="h3" style={styles.groupTitle}>Account</T>
-      <Card style={{ paddingVertical: 4 }}>
-        <ListRow icon="person-outline" tone="lavender" title="Edit name" subtitle="Update how your name appears" onPress={() => open('name')} />
-        <ListRow icon="key-outline" tone="peach" title="Change password" subtitle="Set a new password for your account" onPress={() => open('password')} />
-        <ListRow icon="settings-outline" tone="sky" title="Settings" subtitle="Appearance, notifications and data" onPress={() => navigation.navigate('Settings')} last={profile?.role !== 'admin'} />
-        {profile?.role === 'admin' ? (
-          <ListRow icon="shield-checkmark-outline" tone="peach" title="Admin dashboard" subtitle="Users, sign-ups and activity" onPress={() => navigation.navigate('Admin')} last />
-        ) : null}
-      </Card>
-
-      <Card style={{ paddingVertical: 4, marginTop: space.md }}>
-        <ListRow icon="log-out-outline" title="Log out" subtitle="End your session on this device" danger onPress={() => open('logout')} last />
-      </Card>
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <ListRow icon="log-out-outline" title="Log out" subtitle="End your session on this device" danger onPress={() => open('logout')} last />
+        </View>
+      </View>
 
       <ConfirmDialog
         visible={dialog === 'name'}
@@ -145,14 +154,19 @@ export default function UserProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: space.md },
-  idCard: { alignItems: 'center', paddingVertical: space.lg },
-  avatar: { width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center', borderWidth: 4 },
-  initials: { fontFamily: font.bold, fontSize: 32 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: space.md },
-  stats: { flexDirection: 'row', marginTop: space.md, paddingVertical: space.md },
+  idRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: space.md },
+  avatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  initials: { fontFamily: font.extrabold, fontSize: 26 },
+  name: { fontFamily: font.extrabold, fontSize: 20, lineHeight: 26 },
+  email: { fontFamily: font.regular, fontSize: 14 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
+  pillText: { fontFamily: font.semibold, fontSize: 12 },
+  stats: { flexDirection: 'row', marginTop: space.lg, paddingVertical: 14, borderRadius: radius.tile },
   stat: { flex: 1, alignItems: 'center' },
-  statValue: { fontFamily: font.bold, fontSize: 26 },
+  statValue: { fontFamily: font.extrabold, fontSize: 24 },
   statLabel: { fontFamily: font.medium, fontSize: 12, marginTop: 2 },
-  groupTitle: { marginTop: space.lg, marginBottom: space.sm },
+  body: { padding: space.md, paddingTop: space.lg, gap: space.md },
+  groupTitle: { fontFamily: font.extrabold, fontSize: 17, marginTop: space.xs },
+  card: { borderRadius: radius.card, paddingHorizontal: space.md, paddingVertical: 4 },
 });
