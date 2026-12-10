@@ -1,15 +1,43 @@
-// Risk score: big number + level (colour, icon and words) + block bar.
-// ScoreGauge (the ring) is still used on the report screen.
-import { StyleSheet, View, Text } from 'react-native';
+// Risk score pieces: HeroScoreRing (sand ring on slate headers), ScoreGauge
+// and RiskScoreCard (big number + level + block bar).
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { BlockBar, Card, Mono, T } from './ui';
 import { brand, font, space, useTheme } from '../theme/theme';
 import { RISK_COPY } from '../utils/riskScoring';
 
-// Sand ring on the slate header (Home and Scan results) that fills with the
-// risk score (0–100).
-export function HeroScoreRing({ score, size = 96, stroke = 10 }) {
+// Counts from 0 up to `target` over `ms` (ease-out). Skipped when the
+// device asks for reduced motion.
+function useCountUp(target, enabled, ms = 1100) {
+  const [value, setValue] = useState(enabled ? 0 : target);
+  useEffect(() => {
+    if (!enabled) { setValue(target); return undefined; }
+    let frame;
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (cancelled) return;
+        if (reduce) { setValue(target); return; }
+        const start = Date.now();
+        const tick = () => {
+          const t = Math.min((Date.now() - start) / ms, 1);
+          setValue(Math.round(target * (1 - (1 - t) ** 3)));
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      });
+    return () => { cancelled = true; if (frame) cancelAnimationFrame(frame); };
+  }, [target, enabled, ms]);
+  return value;
+}
+
+// Sand ring on the slate header (Home, Scan results, report) that fills with
+// the risk score (0–100). With `animate`, the ring and number count up.
+export function HeroScoreRing({ score: target, size = 96, stroke = 10, animate = false }) {
+  const score = useCountUp(target, animate);
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (

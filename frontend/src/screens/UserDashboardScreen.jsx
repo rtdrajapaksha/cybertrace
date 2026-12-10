@@ -1,6 +1,6 @@
-// Home ("Slate and sand"): a slate header with a greeting and the latest
-// risk score, then the next fixes to do, a "run a new scan" card and
-// recent scans.
+// Home ("Slate and sand"): a slate header with a greeting, the latest risk
+// score (animated ring) and how things are going, then what details were
+// exposed, the next fixes to do, a "run a new scan" card and recent scans.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,19 @@ import { useAuth } from '../state/authStore';
 import { useScans } from '../state/scanStore';
 import { RISK_COPY } from '../utils/riskScoring';
 
+// Details that are riskier to have leaked get the warm (peach) chip.
+const SENSITIVE = ['Password', 'Phone number', 'Postal address', 'Location tags', 'Full name'];
+
+// Which details were exposed in a scan and in how many findings, most first.
+// "Password (hashed)" counts as "Password".
+function exposedSummary(scan) {
+  const counts = {};
+  scan.results.forEach((r) => {
+    new Set((r.exposed || []).map((e) => e.replace(/\s*\(.*\)$/, ''))).forEach((e) => { counts[e] = (counts[e] || 0) + 1; });
+  });
+  return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([label, n]) => ({ label, n }));
+}
+
 const PRIORITY_LABEL = { HIGH: 'Urgent', MEDIUM: 'Recommended', LOW: 'Optional' };
 
 function firstName(profile, user) {
@@ -19,7 +32,65 @@ function firstName(profile, user) {
 }
 
 
-function Hero({ name, latest, onProfile, onScan, onResults }) {
+// Small pills under the score: how many fixes are left, and how the score
+// moved since the scan before (only once there are two scans).
+function ProgressPills({ openTips, change }) {
+  const urgent = openTips.filter((t) => t.priority === 'HIGH').length;
+  const pills = [];
+  if (change !== null) {
+    pills.push({
+      key: 'change',
+      icon: change < 0 ? 'trending-down' : change > 0 ? 'trending-up' : 'remove',
+      text: change === 0 ? 'Same as last scan' : `${change < 0 ? '↓' : '↑'} ${Math.abs(change)} since last scan`,
+    });
+  }
+  if (urgent) pills.push({ key: 'fix', icon: 'flash', text: `${urgent} urgent ${urgent === 1 ? 'fix' : 'fixes'} left` });
+  else if (openTips.length) pills.push({ key: 'fix', icon: 'list', text: `${openTips.length} ${openTips.length === 1 ? 'fix' : 'fixes'} left` });
+  else pills.push({ key: 'fix', icon: 'checkmark-circle', text: 'All fixes done' });
+  return (
+    <View style={styles.pills}>
+      {pills.map((p) => (
+        <View key={p.key} style={[styles.pill, { backgroundColor: brand.heroField }]}>
+          <Ionicons name={p.icon} size={13} color={brand.accent} />
+          <Text style={[styles.pillText, { color: brand.heroText }]}>{p.text}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// "What's exposed": one chip per leaked detail, with how many findings had it.
+function ExposedCard({ scan }) {
+  const { colors } = useTheme();
+  const items = exposedSummary(scan).slice(0, 6);
+  if (!items.length) return null;
+  const n = scan.results.length;
+  return (
+    <View style={[styles.card, styles.exposedCard, { backgroundColor: colors.card }]}>
+      <Text style={[styles.rowSub, { color: colors.textMuted, marginTop: 0 }]}>
+        Found in {n} {n === 1 ? 'place' : 'places'}
+      </Text>
+      <View style={styles.chips}>
+        {items.map((e) => {
+          const hot = SENSITIVE.includes(e.label);
+          return (
+            <View
+              key={e.label}
+              style={[styles.chip, { backgroundColor: hot ? colors.peach : colors.bg }]}
+              accessibilityLabel={`${e.label}, in ${e.n} ${e.n === 1 ? 'finding' : 'findings'}`}
+            >
+              {hot ? <Ionicons name="alert-circle" size={13} color={colors.peachInk} /> : null}
+              <Text style={[styles.chipText, { color: hot ? colors.peachInk : colors.text }]}>{e.label}</Text>
+              {e.n > 1 ? <Text style={[styles.chipCount, { color: hot ? colors.peachInk : colors.textMuted }]}>×{e.n}</Text> : null}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function Hero({ name, latest, openTips, change, onProfile, onScan, onResults }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.hero, { paddingTop: insets.top + space.lg }]}>
@@ -37,7 +108,7 @@ function Hero({ name, latest, onProfile, onScan, onResults }) {
 
       {latest ? (
         <Pressable onPress={onResults} accessibilityRole="button" accessibilityLabel={`Latest risk score ${latest.risk_score} out of 100, ${RISK_COPY[latest.risk_level].label}. Open results`} style={styles.scoreRow}>
-          <ScoreRing score={latest.risk_score} />
+          <ScoreRing score={latest.risk_score} animate />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[styles.overline, { color: brand.accent }]}>RISK SCORE</Text>
             <Text style={[styles.heroTitle, { color: brand.heroText }]}>{RISK_COPY[latest.risk_level].label}</Text>
@@ -45,7 +116,8 @@ function Hero({ name, latest, onProfile, onScan, onResults }) {
             {latest.demo ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><DemoBadge /></View> : null}
           </View>
         </Pressable>
-      ) : (
+      ) : null}
+      {latest ? <ProgressPills openTips={openTips} change={change} /> : (
         <View style={{ gap: space.md, marginTop: space.sm }}>
           <Text style={[styles.heroTitleLarge, { color: brand.heroText }]}>Let’s see what’s out there about you</Text>
           <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.heroButton, { backgroundColor: brand.accent }, pressed && { opacity: 0.85 }]}>
@@ -121,6 +193,9 @@ export default function UserDashboardScreen({ navigation }) {
   const { scans, latest } = useScans();
   const name = firstName(profile, user);
   const openTips = latest ? latest.recommendations.filter((t) => !latest.completedTips.includes(t.key)) : [];
+  // Score change vs the previous scan of the same email or username.
+  const previous = latest ? scans.slice(1).find((s) => s.identifier === latest.identifier) : null;
+  const change = previous ? latest.risk_score - previous.risk_score : null;
   const openResults = (id) => navigation.navigate('AnalysisResults', { scanId: id });
 
   return (
@@ -128,6 +203,8 @@ export default function UserDashboardScreen({ navigation }) {
       <Hero
         name={name}
         latest={latest}
+        openTips={openTips}
+        change={change}
         onProfile={() => navigation.navigate('Profile')}
         onScan={() => navigation.navigate('Scan')}
         onResults={() => latest && openResults(latest.scan_id)}
@@ -136,6 +213,9 @@ export default function UserDashboardScreen({ navigation }) {
       <View style={styles.body}>
         {latest ? (
           <>
+            <SectionTitle title="What's exposed" action="Details" onAction={() => openResults(latest.scan_id)} />
+            <ExposedCard scan={latest} />
+
             <SectionTitle title="Next steps" action={openTips.length ? 'See all' : undefined} onAction={() => navigation.navigate('Tips')} />
             {openTips.length ? (
               <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -210,6 +290,14 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: font.extrabold, fontSize: 17 },
   sectionAction: { fontFamily: font.bold, fontSize: 14 },
   card: { borderRadius: radius.card, paddingHorizontal: space.md },
+  exposedCard: { paddingVertical: 14, gap: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  chipText: { fontFamily: font.semibold, fontSize: 13 },
+  chipCount: { fontFamily: font.bold, fontSize: 12 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.md },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, paddingHorizontal: 11, paddingVertical: 6 },
+  pillText: { fontFamily: font.semibold, fontSize: 13 },
   doneCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 44 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
