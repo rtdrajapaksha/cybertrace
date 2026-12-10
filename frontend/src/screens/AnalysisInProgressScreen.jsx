@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { Banner, Button, Card, T, Muted } from '../components/ui';
-import { brand, font, space, useTheme } from '../theme/theme';
+import { brand, contentColumn, font, space, useTheme } from '../theme/theme';
 import { runScan, scanStepsFor } from '../services/scanService';
 import { useScans } from '../state/scanStore';
 
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   top: { alignItems: 'center', paddingTop: space.xl, paddingBottom: space.xl + space.md, paddingHorizontal: space.lg },
   title: { fontFamily: font.bold, fontSize: 24, color: brand.heroText, marginTop: space.lg },
   subtitle: { fontFamily: font.regular, fontSize: 15, color: brand.heroMuted, marginTop: 6 },
-  sheet: { flex: 1, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: space.lg, marginTop: -space.lg },
+  sheet: { ...contentColumn, flex: 1, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: space.lg, marginTop: -space.lg },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

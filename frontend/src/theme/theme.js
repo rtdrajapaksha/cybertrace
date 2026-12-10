@@ -102,6 +102,10 @@ export const type = {
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 export const radius = { card: 20, tile: 16, button: 14, input: 12, pill: 999 };
 
+// Content column: full width on phones, centred and capped on tablets/laptops
+// so forms and cards don't stretch across a wide window.
+export const contentColumn = { width: '100%', maxWidth: 560, alignSelf: 'center' };
+
 const STORAGE_KEY = 'cybertrace:theme:v2';
 const ThemeContext = createContext({ colors: dark, setMode: () => {} });
 

@@ -6,13 +6,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { brand, font, mono, radius, space, type, useTheme } from '../theme/theme';
+import { brand, contentColumn, font, mono, radius, space, type, useTheme } from '../theme/theme';
 
 // ---------- layout ----------
 
 export function Screen({ children, scroll = true, padded = true, edges = ['top'], contentStyle }) {
   const { colors } = useTheme();
-  const inner = padded ? { padding: space.md, paddingBottom: 120 } : { paddingBottom: 120 };
+  const inner = [contentColumn, padded ? { padding: space.md, paddingBottom: 120 } : { paddingBottom: 120 }];
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
       {scroll ? (
@@ -428,6 +428,7 @@ export function timeAgo(iso) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   hero: {
+    ...contentColumn,
     backgroundColor: brand.hero,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
@@ -435,6 +436,7 @@ const styles = StyleSheet.create({
   },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 40 },
   sheet: {
+    ...contentColumn,
     marginTop: -space.lg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
