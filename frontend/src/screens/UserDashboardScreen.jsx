@@ -1,80 +1,111 @@
-// Home, terminal style: prompt header, latest score, findings as block
-// bars, the next fix to do, quick commands and scan history.
-import { useEffect, useState } from 'react';
+// Home ("Slate and sand"): a slate header with a greeting and the latest
+// risk score, then the next fixes to do, a "run a new scan" card and
+// recent scans.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import RiskScoreCard from '../components/RiskScoreCard';
-import {
-  Card, DemoBadge, EmptyState, Mono, Screen, SectionHeader, T, timeAgo,
-} from '../components/ui';
-import { font, mono, space, useTheme } from '../theme/theme';
+import Svg, { Circle } from 'react-native-svg';
+import { DemoBadge, Screen, timeAgo } from '../components/ui';
+import { brand, font, radius, space, useTheme } from '../theme/theme';
 import { useAuth } from '../state/authStore';
 import { useScans } from '../state/scanStore';
-import { CATEGORY_COPY } from '../utils/riskScoring';
+import { RISK_COPY } from '../utils/riskScoring';
 
-function handleFrom(profile, user) {
-  const raw = profile?.first_name || user?.email?.split('@')[0] || 'user';
-  return raw.toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'user';
+const PRIORITY_LABEL = { HIGH: 'Urgent', MEDIUM: 'Recommended', LOW: 'Optional' };
+
+function firstName(profile, user) {
+  const raw = profile?.first_name || user?.email?.split('@')[0] || '';
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : 'there';
 }
 
-function PromptHeader({ handle, onProfile }) {
-  const { colors } = useTheme();
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const t = setInterval(() => setOn((v) => !v), 530);
-    return () => clearInterval(t);
-  }, []);
+// Ring that fills with the risk score (0–100).
+function ScoreRing({ score, size = 96, stroke = 10 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
   return (
-    <View style={styles.header}>
-      <Text style={{ fontFamily: mono, fontSize: 14, color: colors.primary, flex: 1 }} numberOfLines={1} accessibilityLabel={`Signed in as ${handle}`}>
-        {handle}@cybertrace:~$<Text style={{ opacity: on ? 1 : 0 }}> █</Text>
-      </Text>
-      <Pressable onPress={onProfile} hitSlop={8} style={styles.online} accessibilityLabel="Open profile">
-        <View style={[styles.dot, { backgroundColor: colors.primary }]} />
-        <Mono size={12} color={colors.textMuted}>online</Mono>
-      </Pressable>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Rotated so the ring starts at 12 o'clock. */}
+      <Svg width={size} height={size} style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={brand.heroField} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2} cy={size / 2} r={r} stroke={brand.accent} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={`${(c * Math.min(score, 100)) / 100} ${c}`}
+        />
+      </Svg>
+      <Text style={[styles.ringNumber, { color: brand.heroText }]}>{score}</Text>
     </View>
   );
 }
 
-// One line per category: name ····· ██████ 2
-function FindingsBars({ scan }) {
-  const { colors } = useTheme();
-  const tone = {
-    DATA_BREACH: colors.risk.CRITICAL.fg,
-    SOCIAL_MEDIA: colors.risk.MEDIUM.fg,
-    PUBLIC_RECORD: colors.skyInk,
-  };
-  const rows = Object.entries(CATEGORY_COPY).map(([key, c]) => ({
-    key, label: c.label.toLowerCase(), n: scan.results.filter((r) => r.category === key).length,
-  }));
+function Hero({ name, latest, onProfile, onScan, onResults }) {
+  const insets = useSafeAreaInsets();
   return (
-    <Card style={{ gap: 6 }}>
-      {rows.map((r) => (
-        <View key={r.key} style={styles.barRow}>
-          <Mono size={13} color={colors.textMuted} style={{ width: 120 }}>{r.label}</Mono>
-          <View style={{ flex: 1, flexDirection: 'row', gap: 2 }}>
-            {r.n === 0 ? <Mono size={13} color={colors.textMuted}>·</Mono> : Array.from({ length: Math.min(r.n * 3, 12) }, (_, i) => (
-              <View key={i} style={{ width: 7, height: 12, borderRadius: 1, backgroundColor: tone[r.key] }} />
-            ))}
-          </View>
-          <Mono size={13} color={r.n ? tone[r.key] : colors.textMuted} style={{ width: 20, textAlign: 'right' }}>{r.n}</Mono>
+    <View style={[styles.hero, { paddingTop: insets.top + space.lg }]}>
+      <View style={styles.heroTop}>
+        <View style={styles.brandRow}>
+          <Ionicons name="shield-checkmark-outline" size={20} color={brand.accent} />
+          <Text style={[styles.brandText, { color: brand.heroText }]}>CyberTrace</Text>
         </View>
-      ))}
-    </Card>
+        <Pressable onPress={onProfile} hitSlop={8} accessibilityRole="button" accessibilityLabel="Open profile" style={[styles.avatar, { backgroundColor: brand.accent }]}>
+          <Text style={[styles.avatarText, { color: brand.hero }]}>{name.charAt(0)}</Text>
+        </Pressable>
+      </View>
+
+      <Text style={[styles.hello, { color: brand.heroMuted }]}>Hello, {name}</Text>
+
+      {latest ? (
+        <Pressable onPress={onResults} accessibilityRole="button" accessibilityLabel={`Latest risk score ${latest.risk_score} out of 100, ${RISK_COPY[latest.risk_level].label}. Open results`} style={styles.scoreRow}>
+          <ScoreRing score={latest.risk_score} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={[styles.overline, { color: brand.accent }]}>RISK SCORE</Text>
+            <Text style={[styles.heroTitle, { color: brand.heroText }]}>{RISK_COPY[latest.risk_level].label}</Text>
+            <Text style={[styles.heroSub, { color: brand.heroMuted }]}>Scanned {timeAgo(latest.created_at)}</Text>
+            {latest.demo ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><DemoBadge /></View> : null}
+          </View>
+        </Pressable>
+      ) : (
+        <View style={{ gap: space.md, marginTop: space.sm }}>
+          <Text style={[styles.heroTitleLarge, { color: brand.heroText }]}>Let’s see what’s out there about you</Text>
+          <Pressable onPress={onScan} accessibilityRole="button" style={({ pressed }) => [styles.heroButton, { backgroundColor: brand.accent }, pressed && { opacity: 0.85 }]}>
+            <Text style={[styles.heroButtonText, { color: brand.hero }]}>Start your first scan</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 
-function Command({ icon, label, onPress }) {
+function SectionTitle({ title, action, onAction }) {
   const { colors } = useTheme();
+  return (
+    <View style={styles.sectionRow}>
+      <Text role="heading" style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
+      {action ? (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
+          <Text style={[styles.sectionAction, { color: colors.primary }]}>{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function TipRow({ tip, last, onPress }) {
+  const { colors } = useTheme();
+  const tone = colors.risk[tip.priority] || colors.risk.LOW;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.command, { borderColor: colors.border, backgroundColor: colors.card }, pressed && { borderColor: colors.primary }]}
+      style={({ pressed }) => [styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name={icon} size={16} color={colors.primary} />
-      <Mono size={12}>{label}</Mono>
+      <View style={[styles.rowIcon, { backgroundColor: tone.bg }]}>
+        <Ionicons name={tip.icon || 'bulb'} size={19} color={tone.fg} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>{tip.title}</Text>
+        <Text style={[styles.rowSub, { color: colors.textMuted }]}>{PRIORITY_LABEL[tip.priority] || 'Tip'}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -85,18 +116,19 @@ export function ScanRow({ scan, onPress, last }) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.scanRow,
-        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-        pressed && { opacity: 0.7 },
-      ]}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }, pressed && { opacity: 0.7 }]}
     >
       <View style={{ flex: 1 }}>
-        <Mono size={13} numberOfLines={1}>{scan.identifier}</Mono>
-        <Mono size={11} color={colors.textMuted}>{timeAgo(scan.created_at)} · {scan.results.length} findings</Mono>
+        <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>{scan.identifier}</Text>
+        <Text style={[styles.rowSub, { color: colors.textMuted }]}>
+          {timeAgo(scan.created_at)} · {scan.results.length} {scan.results.length === 1 ? 'finding' : 'findings'}
+        </Text>
       </View>
-      <Text style={{ fontFamily: font.bold, fontSize: 18, color: risk.fg }}>{scan.risk_score}</Text>
-      <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+      <View style={[styles.scorePill, { backgroundColor: risk.bg }]}>
+        <Text style={[styles.scorePillText, { color: risk.fg }]}>{scan.risk_score}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -105,104 +137,106 @@ export default function UserDashboardScreen({ navigation }) {
   const { colors } = useTheme();
   const { profile, user } = useAuth();
   const { scans, latest } = useScans();
-  const handle = handleFrom(profile, user);
-
+  const name = firstName(profile, user);
   const openTips = latest ? latest.recommendations.filter((t) => !latest.completedTips.includes(t.key)) : [];
+  const openResults = (id) => navigation.navigate('AnalysisResults', { scanId: id });
 
   return (
-    <Screen>
-      <PromptHeader handle={handle} onProfile={() => navigation.navigate('Profile')} />
+    <Screen padded={false} edges={[]}>
+      <Hero
+        name={name}
+        latest={latest}
+        onProfile={() => navigation.navigate('Profile')}
+        onScan={() => navigation.navigate('Scan')}
+        onResults={() => latest && openResults(latest.scan_id)}
+      />
 
-      {latest ? (
-        <RiskScoreCard
-          scan={latest}
-          title="last_scan"
-          onPress={() => navigation.navigate('AnalysisResults', { scanId: latest.scan_id })}
-          footer={(
-            <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
-              <Mono size={11} color={colors.textMuted}>scanned {timeAgo(latest.created_at)}</Mono>
-              {latest.demo ? <DemoBadge /> : null}
-            </View>
-          )}
-        />
-      ) : (
-        <EmptyState
-          icon="finger-print"
-          title="No scans yet"
-          text="Run your first scan to see what’s publicly out there about you."
-          actionLabel="Start a scan"
-          onAction={() => navigation.navigate('Scan')}
-        />
-      )}
-
-      {latest ? (
-        <>
-          <SectionHeader title="Findings" actionLabel="Details" onAction={() => navigation.navigate('AnalysisResults', { scanId: latest.scan_id })} />
-          <FindingsBars scan={latest} />
-
-          {openTips.length > 0 ? (
-            <Card highlight onPress={() => navigation.navigate('Tips')} style={[styles.fix, { marginTop: space.md }]}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T variant="bodyMedium">
-                  {openTips.length} {openTips.length === 1 ? 'fix' : 'fixes'} waiting
-                </T>
-                <T variant="small" color={colors.textMuted} numberOfLines={1}>Next: {openTips[0].title}</T>
+      <View style={styles.body}>
+        {latest ? (
+          <>
+            <SectionTitle title="Next steps" action={openTips.length ? 'See all' : undefined} onAction={() => navigation.navigate('Tips')} />
+            {openTips.length ? (
+              <View style={[styles.card, { backgroundColor: colors.card }]}>
+                {openTips.slice(0, 3).map((t, i, arr) => (
+                  <TipRow key={t.key} tip={t} last={i === arr.length - 1} onPress={() => navigation.navigate('Tips')} />
+                ))}
               </View>
-              <Ionicons name="arrow-forward" size={20} color={colors.primary} />
-            </Card>
-          ) : (
-            <Card style={[styles.fix, { marginTop: space.md }]}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-              <T variant="small" style={{ flex: 1 }}>All fixes done for this scan. Nice work.</T>
-            </Card>
-          )}
-        </>
-      ) : null}
+            ) : (
+              <View style={[styles.card, styles.doneCard, { backgroundColor: colors.card }]}>
+                <View style={[styles.rowIcon, { backgroundColor: colors.risk.LOW.bg }]}>
+                  <Ionicons name="checkmark" size={20} color={colors.risk.LOW.fg} />
+                </View>
+                <Text style={[styles.rowTitle, { color: colors.text, flex: 1 }]}>All fixes done for this scan. Nice work.</Text>
+              </View>
+            )}
+          </>
+        ) : null}
 
-      <SectionHeader title="Quick actions" />
-      <View style={styles.commands}>
-        <Command icon="scan" label="New scan" onPress={() => navigation.navigate('Scan')} />
-        <Command icon="time-outline" label="History" onPress={() => navigation.navigate('History')} />
-        <Command icon="bulb-outline" label="Tips" onPress={() => navigation.navigate('Tips')} />
+        <Pressable
+          onPress={() => navigation.navigate('Scan')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.scanCard, { backgroundColor: brand.accent }, pressed && { opacity: 0.9 }]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.scanTitle, { color: brand.hero }]}>Run a new scan</Text>
+            <Text style={[styles.scanSub, { color: brand.hero }]}>Check your email or a username</Text>
+          </View>
+          <View style={[styles.scanArrow, { backgroundColor: brand.hero }]}>
+            <Ionicons name="arrow-forward" size={18} color={brand.heroText} />
+          </View>
+        </Pressable>
+
+        {scans.length ? (
+          <>
+            <SectionTitle title="Recent scans" action={scans.length > 3 ? 'See all' : undefined} onAction={() => navigation.navigate('History')} />
+            <View style={[styles.card, { backgroundColor: colors.card }]}>
+              {scans.slice(0, 3).map((s, i, arr) => (
+                <ScanRow key={s.scan_id} scan={s} last={i === arr.length - 1} onPress={() => openResults(s.scan_id)} />
+              ))}
+            </View>
+          </>
+        ) : null}
       </View>
-
-      {scans.length ? (
-        <>
-          <SectionHeader
-            title="History"
-            actionLabel={scans.length > 3 ? 'See all' : undefined}
-            onAction={() => navigation.navigate('History')}
-          />
-          <Card style={{ paddingVertical: 4 }}>
-            {scans.slice(0, 3).map((s, i, arr) => (
-              <ScanRow
-                key={s.scan_id}
-                scan={s}
-                last={i === arr.length - 1}
-                onPress={() => navigation.navigate('AnalysisResults', { scanId: s.scan_id })}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, marginBottom: space.lg },
-  online: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  cardFooter: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm,
-    marginTop: 2, paddingTop: space.sm + 2, borderTopWidth: StyleSheet.hairlineWidth,
+  hero: {
+    backgroundColor: brand.hero,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.lg + 4,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
   },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  fix: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  commands: { flexDirection: 'row', gap: 8 },
-  command: {
-    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderWidth: 1, borderRadius: 12, paddingVertical: 14,
-  },
-  scanRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandText: { fontFamily: font.extrabold, fontSize: 16 },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: font.extrabold, fontSize: 15 },
+  hello: { fontFamily: font.medium, fontSize: 15, marginTop: space.lg },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: space.md },
+  ringNumber: { fontFamily: font.extrabold, fontSize: 28 },
+  overline: { fontFamily: font.bold, fontSize: 12, letterSpacing: 1 },
+  heroTitle: { fontFamily: font.extrabold, fontSize: 22, lineHeight: 28 },
+  heroTitleLarge: { fontFamily: font.extrabold, fontSize: 26, lineHeight: 32 },
+  heroSub: { fontFamily: font.regular, fontSize: 13 },
+  heroButton: { alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: radius.button },
+  heroButtonText: { fontFamily: font.extrabold, fontSize: 16 },
+  body: { padding: space.md, paddingTop: space.lg, gap: space.md },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xs },
+  sectionTitle: { fontFamily: font.extrabold, fontSize: 17 },
+  sectionAction: { fontFamily: font.bold, fontSize: 14 },
+  card: { borderRadius: radius.card, paddingHorizontal: space.md },
+  doneCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 44 },
+  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  rowTitle: { fontFamily: font.bold, fontSize: 15 },
+  rowSub: { fontFamily: font.regular, fontSize: 13, marginTop: 2 },
+  scorePill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  scorePillText: { fontFamily: font.extrabold, fontSize: 14 },
+  scanCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.card, padding: space.md + 2 },
+  scanTitle: { fontFamily: font.extrabold, fontSize: 16 },
+  scanSub: { fontFamily: font.medium, fontSize: 13, marginTop: 2 },
+  scanArrow: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });
