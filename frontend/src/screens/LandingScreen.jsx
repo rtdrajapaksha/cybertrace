@@ -1,4 +1,4 @@
-// Landing: black + neon green radar. The sweep line spins and the
+// Landing: slate + sand radar. The sweep line spins and the
 // "found" dots blink, hinting at what a CyberTrace scan does.
 import { useEffect, useRef } from 'react';
 import {
@@ -10,13 +10,14 @@ import { brand, font, mono, space } from '../theme/theme';
 
 const C = {
   bg: brand.hero,
-  ring: '#1C3A2A',
-  ringInner: '#2A5A40',
+  ring: '#4A5166',
+  ringInner: '#5E6680',
   neon: brand.accent,
   text: brand.heroText,
   muted: brand.heroMuted,
-  red: '#FF5C7A',
-  amber: '#FFC24B',
+  red: '#F0A08C',
+  amber: '#E8C87E',
+  core: brand.heroField,
 };
 const useNative = Platform.OS !== 'web';
 
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   hair: { position: 'absolute', backgroundColor: C.ring, opacity: 0.6 },
   core: {
     position: 'absolute', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#0D1F17', borderWidth: 1, borderColor: '#2A5A40',
+    backgroundColor: C.core, borderWidth: 1, borderColor: C.ringInner,
   },
   title: { fontFamily: font.bold, fontSize: 28, lineHeight: 34, color: C.text, textAlign: 'center', maxWidth: 320 },
   subtitle: { fontFamily: font.regular, fontSize: 15, color: C.muted, marginTop: space.sm, textAlign: 'center' },

@@ -18,7 +18,7 @@ export default function NavigationBar({ state, navigation }) {
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
-      <View style={[styles.bar, { backgroundColor: colors.card, shadowColor: '#0A1A1B' }]}>
+      <View style={[styles.bar, { backgroundColor: colors.card, shadowColor: '#393F50' }]}>
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const icon = TAB_ICONS[route.name];

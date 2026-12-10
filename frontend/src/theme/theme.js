@@ -1,77 +1,76 @@
 // CyberTrace design tokens. Every screen reads colours, fonts, spacing and
 // radius from here (report NFR-22: tokens, not literal values in screens).
 //
-// Look: "hacker terminal" green in both modes. Dark = near-black with neon
-// green; light = the same brand on a pale green-white, with a deeper green
-// so text and buttons stay readable (all text pairs meet WCAG AA, 4.5:1).
+// Look: "Slate and sand". Slate #393F50 and blue #435892 for trust, cream
+// #F2EEE7 and sand #BCAA8A for warmth. Light (cream) is the default; dark is
+// the same palette on deep slate. Risk colours are muted terracotta / ochre /
+// green so they sit with the sand. All text pairs meet WCAG AA (4.5:1).
 import { createContext, createElement, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const light = {
   mode: 'light',
-  bg: '#F2F7F4',           // pale green-white
+  bg: '#F2EEE7',           // cream
   card: '#FFFFFF',
-  cardAlt: '#E9F2EC',
-  border: '#D3E3D9',
-  text: '#07110D',         // same ink as the dark background
-  textMuted: '#4E6B5C',
-  primary: '#0B7A3E',      // terminal green, deepened for white backgrounds
+  cardAlt: '#EAE4D9',
+  border: '#DDD5C7',
+  text: '#393F50',         // slate
+  textMuted: '#6B6658',
+  primary: '#435892',      // blue: buttons, links, active tab
   onPrimary: '#FFFFFF',
-  onPrimaryMuted: '#B6DCC6',
-  lime: '#39FF88',         // same neon as dark mode, for badges and step dots
-  onLime: '#07110D',
-  // Same idea as dark mode: one soft green chip, coloured ink.
-  lavender: '#E9F2EC', lavenderInk: '#4B4FC2',
-  peach: '#E9F2EC',    peachInk: '#B4471F',
-  mint: '#E9F2EC',     mintInk: '#0B7A3E',
-  sky: '#E9F2EC',      skyInk: '#1D6296',
-  danger: '#C62A47',
-  overlay: 'rgba(7, 17, 13, 0.45)',
+  onPrimaryMuted: '#C9D3EE',
+  lime: '#BCAA8A',         // sand highlight: badges, step numbers
+  onLime: '#393F50',
+  lavender: '#E4E8F3', lavenderInk: '#435892',
+  peach: '#F6E4DD',    peachInk: '#A3402C',
+  mint: '#E2EEE6',     mintInk: '#2F6B4F',
+  sky: '#E4E8F3',      skyInk: '#435892',
+  danger: '#A3402C',
+  overlay: 'rgba(57, 63, 80, 0.45)',
   risk: {
-    LOW:      { fg: '#0B7A3E', bg: '#DDF3E5', icon: 'shield-checkmark' },
-    MEDIUM:   { fg: '#8F5A00', bg: '#FBF0D6', icon: 'alert-circle' },
-    HIGH:     { fg: '#B4471F', bg: '#FBE6DC', icon: 'warning' },
-    CRITICAL: { fg: '#B0213E', bg: '#F9DDE3', icon: 'flame' },
+    LOW:      { fg: '#2F6B4F', bg: '#E2EEE6', icon: 'shield-checkmark' },
+    MEDIUM:   { fg: '#7E5A12', bg: '#F4EAD3', icon: 'alert-circle' },
+    HIGH:     { fg: '#A3402C', bg: '#F6E4DD', icon: 'warning' },
+    CRITICAL: { fg: '#8E2A3B', bg: '#F3DCE0', icon: 'flame' },
   },
 };
 
-// Default look: "hacker terminal" — near-black with neon green.
+// Dark: the same palette on deep slate, with sand as the main accent.
 const dark = {
   mode: 'dark',
-  bg: '#07110D',
-  card: '#0D1F17',
-  cardAlt: '#12291F',
-  border: '#1C3A2A',
-  text: '#E8FFF2',
-  textMuted: '#7FA894',
-  primary: '#39FF88',
-  onPrimary: '#07110D',
-  onPrimaryMuted: '#145A33',
-  lime: '#39FF88',
-  onLime: '#07110D',
-  // Terminal style: no pastel blocks — dark chips with coloured ink.
-  lavender: '#12291F', lavenderInk: '#A9B4FF',
-  peach: '#12291F',    peachInk: '#FF9B7A',
-  mint: '#12291F',     mintInk: '#39FF88',
-  sky: '#12291F',      skyInk: '#6CC8FF',
-  danger: '#FF5C7A',
-  overlay: 'rgba(0, 0, 0, 0.7)',
+  bg: '#2B303D',
+  card: '#393F50',
+  cardAlt: '#444B5F',
+  border: '#4A5166',
+  text: '#F2EEE7',
+  textMuted: '#C2BCB0',
+  primary: '#BCAA8A',
+  onPrimary: '#2B303D',
+  onPrimaryMuted: '#6E6450',
+  lime: '#BCAA8A',
+  onLime: '#2B303D',
+  lavender: '#444B5F', lavenderInk: '#C9D3EE',
+  peach: '#444B5F',    peachInk: '#F5B4A3',
+  mint: '#444B5F',     mintInk: '#9FD3B5',
+  sky: '#444B5F',      skyInk: '#C9D3EE',
+  danger: '#F0A08C',
+  overlay: 'rgba(0, 0, 0, 0.6)',
   risk: {
-    LOW:      { fg: '#39FF88', bg: '#0F2E1E', icon: 'shield-checkmark' },
-    MEDIUM:   { fg: '#FFC24B', bg: '#2E2610', icon: 'alert-circle' },
-    HIGH:     { fg: '#FF8A5C', bg: '#33190F', icon: 'warning' },
-    CRITICAL: { fg: '#FF5C7A', bg: '#3A1220', icon: 'flame' },
+    LOW:      { fg: '#9FD3B5', bg: '#35463F', icon: 'shield-checkmark' },
+    MEDIUM:   { fg: '#E8C87E', bg: '#4A4330', icon: 'alert-circle' },
+    HIGH:     { fg: '#F0A08C', bg: '#4E3934', icon: 'warning' },
+    CRITICAL: { fg: '#F2939F', bg: '#503038', icon: 'flame' },
   },
 };
 
-// Hero areas (landing, auth and scan headers): terminal black in both modes.
+// Hero areas (landing, auth and scan headers): slate in both modes.
 export const brand = {
-  hero: '#07110D',
-  heroText: '#E8FFF2',
-  heroMuted: '#7FA894',
-  heroField: '#0D1F17',
-  accent: '#39FF88',
+  hero: '#393F50',
+  heroText: '#F2EEE7',
+  heroMuted: '#C9D3EE',
+  heroField: '#444B5F',
+  accent: '#BCAA8A',
 };
 
 export const mono = Platform.select({
@@ -108,11 +107,12 @@ export const radius = { card: 20, tile: 16, button: 14, input: 12, pill: 999 };
 // so forms and cards don't stretch across a wide window.
 export const contentColumn = { width: '100%', maxWidth: 560, alignSelf: 'center' };
 
-const STORAGE_KEY = 'cybertrace:theme:v2';
-const ThemeContext = createContext({ colors: dark, setMode: () => {} });
+// v3: new palette, light by default (a saved choice from the old theme is ignored).
+const STORAGE_KEY = 'cybertrace:theme:v3';
+const ThemeContext = createContext({ colors: light, setMode: () => {} });
 
 export function ThemeProvider({ children }) {
-  const [mode, setModeState] = useState('dark');
+  const [mode, setModeState] = useState('light');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
